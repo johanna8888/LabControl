@@ -9,9 +9,26 @@ if($e1||$e2||!in_array($tipo,['ESTUDIANTE','DOCENTE'],true)||!$ids) redirecciona
 $conexion->beginTransaction();
 try{
     // Asociación permanente identificador -> nombre.
-    $q=$conexion->prepare('SELECT idPersona,vNombrePersona FROM tbl_personas WHERE eTipoPersona=? AND vIdentificador=? FOR UPDATE'); $q->execute([$tipo,$ident]); $persona=$q->fetch();
-    if($persona){ if(mb_strtolower(trim($persona['vNombrePersona']))!==mb_strtolower(trim($nombre))) throw new RuntimeException('Ese número de control ya está asociado a '.$persona['vNombrePersona'].'.'); }
-    else { $conexion->prepare('INSERT INTO tbl_personas(vNombrePersona,eTipoPersona,vIdentificador) VALUES(?,?,?)')->execute([$nombre,$tipo,$ident]); }
+    $q=$conexion->prepare('SELECT idPersona,vNombrePersona FROM tbl_personas WHERE eTipoPersona=? AND vIdentificador=? FOR UPDATE');
+    $q->execute([$tipo,$ident]);
+    $persona=$q->fetch();
+
+    if($persona){
+        if(mb_strtolower(trim($persona['vNombrePersona']))!==mb_strtolower(trim($nombre))) {
+            throw new RuntimeException(
+                'El identificador '.$ident.' ya está asociado a '.$persona['vNombrePersona'].'. Verifica el nombre.'
+            );
+        }
+        $idPersona = (int)$persona['idPersona'];
+    } else {
+        $conexion->prepare(
+            'INSERT INTO tbl_personas(vNombrePersona,eTipoPersona,vIdentificador) VALUES(?,?,?)'
+        )->execute([$nombre,$tipo,$ident]);
+        $idPersona = (int)$conexion->lastInsertId();
+    }
+
+    /* Todo estudiante/docente registrado también queda asociado al catálogo de responsables. */
+    asociarPersonaConResponsable($conexion, $idPersona, $nombre);
 
     if($tipo==='ESTUDIANTE'){
         $q=$conexion->prepare("SELECT COUNT(*) FROM tbl_prestamos WHERE eTipoPersona='ESTUDIANTE' AND vIdentificador=? AND eEstadoPrestamo='ACTIVO'"); $q->execute([$ident]);

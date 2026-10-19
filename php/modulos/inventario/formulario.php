@@ -16,7 +16,19 @@ if ($idUnidad) {
 }
 
 $ubicaciones = $conexion->query("SELECT * FROM tbl_ubicaciones WHERE bActivo = 1 ORDER BY vNombreUbicacion")->fetchAll();
-$responsables = $conexion->query("SELECT * FROM tbl_responsables WHERE bActivo = 1 ORDER BY vNombreResponsable")->fetchAll();
+$responsables = $conexion->query("
+    SELECT
+        responsable.idResponsable,
+        responsable.vNombreResponsable,
+        responsable.idPersona,
+        persona.eTipoPersona,
+        persona.vIdentificador
+    FROM tbl_responsables responsable
+    LEFT JOIN tbl_personas persona
+        ON persona.idPersona = responsable.idPersona
+    WHERE responsable.bActivo = 1
+    ORDER BY responsable.vNombreResponsable
+")->fetchAll();
 
 $imagenesArticulo = [];
 if ($idUnidad) {
@@ -33,6 +45,7 @@ if ($idUnidad) {
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
     <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/responsables.php')) ?>">Responsables</a>
 </nav>
 <?php endif; ?>
 
@@ -53,13 +66,19 @@ if ($idUnidad) {
 
     <div class="formulario-grid">
         <div class="campo">
-            <label for="nombreArticulo">Nombre</label>
-            <input id="nombreArticulo" type="text" name="nombre" required minlength="2" maxlength="150" value="<?= escaparTexto($articulo['vNombre'] ?? '') ?>">
+            <label for="nombreArticulo">Nombre del artículo</label>
+            <input id="nombreArticulo" type="text" name="nombre" required minlength="2" maxlength="150"
+                   placeholder="Ej. Kit electrónica ESP32"
+                   value="<?= escaparTexto($articulo['vNombre'] ?? '') ?>">
+            <small>Escribe el nombre con el que identificarás este equipo en el inventario.</small>
         </div>
 
         <div class="campo">
-            <label for="marcaModeloArticulo">Marca / Modelo</label>
-            <input id="marcaModeloArticulo" type="text" name="marcaModelo" maxlength="150" value="<?= escaparTexto($articulo['vMarcaModelo'] ?? '') ?>">
+            <label for="marcaModeloArticulo">Marca / modelo</label>
+            <input id="marcaModeloArticulo" type="text" name="marcaModelo" maxlength="150"
+                   placeholder="Ej. Cisco / ISR 4321"
+                   value="<?= escaparTexto($articulo['vMarcaModelo'] ?? '') ?>">
+            <small>Si no aplica, puedes dejar este campo vacío.</small>
         </div>
 
         <div class="campo">
@@ -68,10 +87,68 @@ if ($idUnidad) {
                 <option value="CONTABLE" <?= ($articulo['eTipoInventario'] ?? '') === 'CONTABLE' ? 'selected' : '' ?>>Contable</option>
                 <option value="NO_CONTABLE" <?= ($articulo['eTipoInventario'] ?? '') === 'NO_CONTABLE' ? 'selected' : '' ?>>No contable</option>
             </select>
+            <small>Contable para los artículos que correspondan a esa clasificación; en tu caso, los kits.</small>
         </div>
 
+
+        <?php if (!$articulo): ?>
+        <div
+            class="campo campo-completo bloque-lote-contable"
+            id="bloqueLoteContable"
+            <?= ($articulo['eTipoInventario'] ?? 'CONTABLE') !== 'CONTABLE' ? 'hidden' : '' ?>
+        >
+            <div class="encabezado-lote">
+                <div>
+                    <span class="etiqueta-formulario">Registro por lote</span>
+                    <h3>Agregar varias unidades del mismo artículo</h3>
+                    <p>
+                        Para artículos contables puedes registrar varias unidades en una sola operación.
+                        En Inventario contable se mostrarán agrupadas como un solo artículo.
+                    </p>
+                </div>
+
+                <div class="campo cantidad-lote">
+                    <label for="cantidadUnidades">Cantidad de unidades</label>
+                    <input
+                        id="cantidadUnidades"
+                        type="number"
+                        name="cantidadUnidades"
+                        min="1"
+                        max="100"
+                        value="1"
+                        inputmode="numeric"
+                    >
+                </div>
+            </div>
+
+            <div class="nota-lote">
+                <strong>Datos comunes:</strong>
+                ubicación, responsable, posibilidad de préstamo, observaciones e imágenes se aplicarán al lote.
+            </div>
+
+            <div id="identificadoresLote" class="tabla-lote-identificadores">
+                <div class="tabla-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Unidad</th>
+                                <th>Número de serie</th>
+                                <th>Número de inventario</th>
+                                <th>Número de resguardo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filasIdentificadoresLote"></tbody>
+                    </table>
+                </div>
+                <small>
+                    Los identificadores son opcionales, pero si capturas números de inventario deben ser únicos.
+                </small>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="campo">
-            <label for="permitePrestamoSelect">¿Se puede prestar?</label>
+            <label for="permitePrestamoSelect">¿Puede salir del laboratorio en préstamo?</label>
             <select id="permitePrestamoSelect" name="permitePrestamo" required>
                 <option value="1" <?= (int)($articulo['bPermitePrestamo'] ?? 1) === 1 ? 'selected' : '' ?>>
                     Sí, se puede prestar
@@ -80,10 +157,11 @@ if ($idUnidad) {
                     No, permanece en el laboratorio
                 </option>
             </select>
+            <small>Selecciona “No, permanece en el laboratorio” para los equipos que no deben prestarse.</small>
         </div>
 
         <div class="campo">
-            <label for="ubicacionArticuloSelect">Ubicación</label>
+            <label for="ubicacionArticuloSelect">Ubicación actual</label>
             <select id="ubicacionArticuloSelect" name="idUbicacion">
                 <option value="">Sin ubicación</option>
                 <?php foreach ($ubicaciones as $ubicacion): ?>
@@ -93,33 +171,58 @@ if ($idUnidad) {
                 <?php endforeach; ?>
                 <option value="OTRA">+ Otra ubicación...</option>
             </select>
+            <small>Indica dónde se encuentra físicamente el artículo.</small>
         </div>
 
         <div class="campo">
-            <label for="responsableArticuloSelect">Responsable</label>
+            <label for="responsableArticuloSelect">Responsable del artículo</label>
             <select id="responsableArticuloSelect" name="idResponsable">
                 <option value="">Sin responsable</option>
                 <?php foreach ($responsables as $responsable): ?>
-                    <option value="<?= (int)$responsable['idResponsable'] ?>" <?= (int)($articulo['idResponsable'] ?? 0) === (int)$responsable['idResponsable'] ? 'selected' : '' ?>>
+                    <option
+                        value="<?= (int)$responsable['idResponsable'] ?>"
+                        <?= (int)($articulo['idResponsable'] ?? 0) === (int)$responsable['idResponsable'] ? 'selected' : '' ?>
+                    >
                         <?= escaparTexto($responsable['vNombreResponsable']) ?>
+                        <?php if (!empty($responsable['eTipoPersona'])): ?>
+                            · <?= escaparTexto($responsable['eTipoPersona']) ?>
+                            · <?= escaparTexto($responsable['vIdentificador']) ?>
+                        <?php endif; ?>
                     </option>
                 <?php endforeach; ?>
+                <option value="OTRO_RESPONSABLE">+ Registrar nuevo responsable...</option>
             </select>
+            <small>
+                Puedes seleccionar uno existente o registrar uno nuevo.
+                Si es estudiante o docente, su identificador quedará asociado permanentemente con su nombre.
+            </small>
         </div>
 
-        <div class="campo">
-            <label for="serieArticulo">Serie</label>
-            <input id="serieArticulo" type="text" name="serie" maxlength="120" pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*" value="<?= escaparTexto($articulo['vNumeroSerie'] ?? '') ?>">
+        <div class="campo campo-identificador-individual">
+            <label for="serieArticulo">Número de serie</label>
+            <input id="serieArticulo" type="text" name="serie" maxlength="120"
+                   placeholder="Ej. VPL-DX140"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   value="<?= escaparTexto($articulo['vNumeroSerie'] ?? '') ?>">
+            <small>Identificador de fábrica. Puede quedar vacío si el equipo no tiene serie.</small>
         </div>
 
-        <div class="campo">
-            <label for="numeroInventarioArticulo">No. inventario</label>
-            <input id="numeroInventarioArticulo" type="text" name="numeroInventario" maxlength="120" pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*" value="<?= escaparTexto($articulo['vNumeroInventario'] ?? '') ?>">
+        <div class="campo campo-identificador-individual">
+            <label for="numeroInventarioArticulo">Número de inventario</label>
+            <input id="numeroInventarioArticulo" type="text" name="numeroInventario" maxlength="120"
+                   placeholder="Ej. 000123"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   value="<?= escaparTexto($articulo['vNumeroInventario'] ?? '') ?>">
+            <small>Debe ser único. No puede repetirse en dos unidades diferentes.</small>
         </div>
 
-        <div class="campo">
-            <label for="numeroResguardoArticulo">No. resguardo</label>
-            <input id="numeroResguardoArticulo" type="text" name="numeroResguardo" maxlength="120" pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*" value="<?= escaparTexto($articulo['vNumeroResguardo'] ?? '') ?>">
+        <div class="campo campo-identificador-individual">
+            <label for="numeroResguardoArticulo">Número de resguardo</label>
+            <input id="numeroResguardoArticulo" type="text" name="numeroResguardo" maxlength="120"
+                   placeholder="Ej. R-2026-015"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   value="<?= escaparTexto($articulo['vNumeroResguardo'] ?? '') ?>">
+            <small>Captúralo únicamente si existe un número de resguardo asignado.</small>
         </div>
 
         <div class="campo campo-completo">
@@ -240,6 +343,74 @@ if ($idUnidad) {
         <div class="acciones-modal-ubicacion">
             <button type="button" class="boton boton-secundario" data-cerrar-ubicacion>Cancelar</button>
             <button type="button" class="boton" id="guardarNuevaUbicacion">Guardar ubicación</button>
+        </div>
+    </div>
+</div>
+
+
+<div id="modalNuevoResponsable" class="modal-interno modal-ubicacion" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="tituloNuevoResponsable">
+    <div class="modal-interno-contenido modal-ubicacion-contenido">
+        <div class="modal-ubicacion-cabecera">
+            <div>
+                <span class="modal-ubicacion-icono" aria-hidden="true">👤</span>
+                <div>
+                    <p class="modal-etiqueta">Inventario</p>
+                    <h3 id="tituloNuevoResponsable">Registrar responsable</h3>
+                </div>
+            </div>
+
+            <button type="button" class="modal-interno-cerrar" data-cerrar-responsable aria-label="Cerrar">×</button>
+        </div>
+
+        <p class="modal-ubicacion-descripcion">
+            Registra a la persona responsable del artículo.
+            Para estudiantes y docentes, el número de control o número de empleado quedará ligado a su nombre.
+        </p>
+
+        <div class="formulario-grid formulario-responsable-modal">
+            <div class="campo campo-completo">
+                <label for="nombreNuevoResponsable">Nombre completo</label>
+                <input
+                    id="nombreNuevoResponsable"
+                    type="text"
+                    maxlength="150"
+                    autocomplete="off"
+                    placeholder="Ej. Juan Pérez López"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="tipoNuevoResponsable">Tipo de responsable</label>
+                <select id="tipoNuevoResponsable">
+                    <option value="ESTUDIANTE">Estudiante</option>
+                    <option value="DOCENTE">Docente</option>
+                    <option value="OTRO">Otro</option>
+                </select>
+            </div>
+
+            <div class="campo" id="campoIdentificadorResponsable">
+                <label for="identificadorNuevoResponsable">
+                    Número de control / empleado <span class="texto-opcional">(opcional)</span>
+                </label>
+                <input
+                    id="identificadorNuevoResponsable"
+                    type="text"
+                    maxlength="8"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,8}"
+                    placeholder="Ej. 23123456"
+                >
+                <small>
+                    Puedes dejarlo vacío. Si lo capturas, se asociará con el nombre y no podrá utilizarse con otra persona.
+                </small>
+            </div>
+        </div>
+
+        <p id="mensajeNuevoResponsable" class="mensaje-modal-ubicacion" aria-live="polite"></p>
+
+        <div class="acciones-modal-ubicacion">
+            <button type="button" class="boton boton-secundario" data-cerrar-responsable>Cancelar</button>
+            <button type="button" class="boton" id="guardarNuevoResponsable">Guardar responsable</button>
         </div>
     </div>
 </div>

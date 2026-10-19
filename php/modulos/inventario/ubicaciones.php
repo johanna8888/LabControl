@@ -25,6 +25,7 @@ $ubicaciones = $consulta->fetchAll();
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
     <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/responsables.php')) ?>">Responsables</a>
 </nav>
 <?php endif; ?>
 
@@ -42,7 +43,7 @@ $ubicaciones = $consulta->fetchAll();
             <h2>Ubicaciones registradas</h2>
             <p>Solo puedes eliminar una ubicación cuando no está asignada a ningún artículo activo.</p>
         </div>
-        <a class="boton" href="formulario.php">Agregar artículo</a>
+        <button type="button" class="boton" id="abrirModalAgregarUbicacion">Agregar ubicación</button>
     </div>
 
     <div class="tabla-responsive">
@@ -51,7 +52,7 @@ $ubicaciones = $consulta->fetchAll();
                 <tr>
                     <th>Ubicación</th>
                     <th>Artículos asociados</th>
-                    <th>Acción</th>
+                    <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -65,17 +66,24 @@ $ubicaciones = $consulta->fetchAll();
                         <td><?= escaparTexto($ubicacion['vNombreUbicacion']) ?></td>
                         <td><?= (int)$ubicacion['unidadesAsociadas'] ?></td>
                         <td>
-                            <?php if ((int)$ubicacion['unidadesAsociadas'] === 0): ?>
+                            <div class="acciones-tabla">
+                                <button
+                                    type="button"
+                                    class="boton boton-secundario boton-modificar-ubicacion"
+                                    data-id="<?= (int)$ubicacion['idUbicacion'] ?>"
+                                    data-nombre="<?= escaparTexto($ubicacion['vNombreUbicacion']) ?>"
+                                >
+                                    Modificar
+                                </button>
+
                                 <a
                                     class="boton boton-peligro"
-                                    data-confirmar="¿Deseas eliminar la ubicación <?= escaparTexto($ubicacion['vNombreUbicacion']) ?>?"
+                                    data-confirmar="¿Eliminar la ubicación <?= escaparTexto($ubicacion['vNombreUbicacion']) ?>? <?= (int)$ubicacion['unidadesAsociadas'] ?> artículo(s) quedarán sin ubicación."
                                     href="eliminar_ubicacion.php?id=<?= (int)$ubicacion['idUbicacion'] ?>"
                                 >
                                     Eliminar
                                 </a>
-                            <?php else: ?>
-                                <span class="texto-suave">En uso</span>
-                            <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -84,5 +92,39 @@ $ubicaciones = $consulta->fetchAll();
         </table>
     </div>
 </section>
+
+<div id="modalAdministrarUbicacion" class="modal-interno modal-ubicacion" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="tituloAdministrarUbicacion">
+    <div class="modal-interno-contenido modal-ubicacion-contenido">
+        <div class="modal-ubicacion-cabecera">
+            <div>
+                <span class="modal-ubicacion-icono" aria-hidden="true">⌖</span>
+                <div>
+                    <p class="modal-etiqueta">Inventario</p>
+                    <h3 id="tituloAdministrarUbicacion">Agregar ubicación</h3>
+                </div>
+            </div>
+            <button type="button" class="modal-interno-cerrar" data-cerrar-modal-ubicacion aria-label="Cerrar">×</button>
+        </div>
+
+        <p class="modal-ubicacion-descripcion" id="descripcionAdministrarUbicacion">
+            Registra una nueva ubicación para utilizarla en el inventario.
+        </p>
+
+        <input type="hidden" id="idUbicacionAdministrar" value="">
+
+        <div class="campo">
+            <label for="nombreUbicacionAdministrar">Nombre de la ubicación</label>
+            <input id="nombreUbicacionAdministrar" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Laboratorio L1">
+            <small>El nombre debe ser claro y no puede repetirse.</small>
+        </div>
+
+        <p id="mensajeAdministrarUbicacion" class="mensaje-modal-ubicacion" aria-live="polite"></p>
+
+        <div class="acciones-modal-ubicacion">
+            <button type="button" class="boton boton-secundario" data-cerrar-modal-ubicacion>Cancelar</button>
+            <button type="button" class="boton" id="guardarUbicacionAdministrar">Guardar ubicación</button>
+        </div>
+    </div>
+</div>
 
 <?php require_once dirname(__DIR__, 2) . '/includes/pie.php'; ?>

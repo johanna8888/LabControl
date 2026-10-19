@@ -98,7 +98,7 @@ $equipos = $consultaEquipos->fetchAll();
                     <?php endforeach; ?>
                 </div>
             </div>
-            
+            <small>Empieza a escribir para mostrar únicamente equipos disponibles, sin daño abierto y autorizados para préstamo.</small>
         </div>
 
         <div class="campo campo-completo">

@@ -17,6 +17,70 @@ $numeroInventario = trim($_POST['numeroInventario'] ?? '');
 $numeroResguardo = trim($_POST['numeroResguardo'] ?? '');
 $observaciones = trim($_POST['observaciones'] ?? '');
 $eliminarImagenes = array_values(array_unique(array_filter(array_map('intval', $_POST['eliminarImagenes'] ?? []))));
+$cantidadUnidades = max(1, min(100, (int)($_POST['cantidadUnidades'] ?? 1)));
+$seriesLote = array_values($_POST['serieLote'] ?? []);
+$inventariosLote = array_values($_POST['numeroInventarioLote'] ?? []);
+$resguardosLote = array_values($_POST['numeroResguardoLote'] ?? []);
+$esRegistroLote = !$idUnidad && $tipoInventario === 'CONTABLE' && $cantidadUnidades > 1;
+
+
+/* Validación previa para mostrar mensajes entendibles y evitar números repetidos. */
+$numerosInventarioAValidar = [];
+
+if ($esRegistroLote) {
+    for ($indice = 0; $indice < $cantidadUnidades; $indice++) {
+        $valor = trim((string)($inventariosLote[$indice] ?? ''));
+        if ($valor !== '') {
+            $numerosInventarioAValidar[] = $valor;
+        }
+    }
+
+    if (count($numerosInventarioAValidar) !== count(array_unique($numerosInventarioAValidar))) {
+        redireccionar(
+            'php/modulos/inventario/formulario.php?tipo=error&mensaje='
+            . urlencode('Hay números de inventario repetidos dentro del mismo lote. Corrígelos antes de guardar.')
+            . $sufijoPopup
+        );
+    }
+} elseif ($numeroInventario !== '') {
+    $numerosInventarioAValidar[] = $numeroInventario;
+}
+
+foreach ($numerosInventarioAValidar as $numeroAValidar) {
+    $sqlDuplicado = "
+        SELECT unidad.idUnidadInventario, articulo.vNombre
+        FROM tbl_unidades_inventario unidad
+        INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
+        WHERE unidad.vNumeroInventario = ?
+          AND unidad.bActivo = 1
+    ";
+    $parametrosDuplicado = [$numeroAValidar];
+
+    if ($idUnidad) {
+        $sqlDuplicado .= " AND unidad.idUnidadInventario <> ?";
+        $parametrosDuplicado[] = $idUnidad;
+    }
+
+    $sqlDuplicado .= " LIMIT 1";
+
+    $consultaDuplicado = $conexion->prepare($sqlDuplicado);
+    $consultaDuplicado->execute($parametrosDuplicado);
+    $duplicado = $consultaDuplicado->fetch();
+
+    if ($duplicado) {
+        $mensajeDuplicado = 'El número de inventario "' . $numeroAValidar
+            . '" ya está registrado en el artículo "' . $duplicado['vNombre']
+            . '". Usa otro número o edita el registro existente.';
+
+        redireccionar(
+            'php/modulos/inventario/formulario.php?'
+            . ($idUnidad ? 'id=' . $idUnidad . '&' : '')
+            . 'tipo=error&mensaje=' . urlencode($mensajeDuplicado)
+            . $sufijoPopup
+        );
+    }
+}
+
 
 if ($nombre === '' || !in_array($tipoInventario, ['CONTABLE','NO_CONTABLE'], true)) {
     redireccionar('php/modulos/inventario/formulario.php?tipo=error&mensaje='.urlencode('Datos inválidos').$sufijoPopup);
@@ -33,11 +97,98 @@ try {
         $conexion->prepare('UPDATE tbl_unidades_inventario SET idUbicacion=?,idResponsable=?,vNumeroSerie=?,vNumeroInventario=?,vNumeroResguardo=?,vObservaciones=?,bPermitePrestamo=? WHERE idUnidadInventario=?')
                  ->execute([$idUbicacion,$idResponsable,$serie?:null,$numeroInventario?:null,$numeroResguardo?:null,$observaciones?:null,$permitePrestamo,$idUnidad]);
     } else {
-        $conexion->prepare('INSERT INTO tbl_articulos(vNombre,vMarcaModelo,eTipoInventario) VALUES(?,?,?)')->execute([$nombre,$marcaModelo?:null,$tipoInventario]);
-        $idArticulo=(int)$conexion->lastInsertId();
-        $conexion->prepare("INSERT INTO tbl_unidades_inventario(idArticulo,idUbicacion,idResponsable,idEstadoFisico,vNumeroSerie,vNumeroInventario,vNumeroResguardo,vObservaciones,bPermitePrestamo) VALUES(?,?,?,1,?,?,?,?,?)")
-                 ->execute([$idArticulo,$idUbicacion,$idResponsable,$serie?:null,$numeroInventario?:null,$numeroResguardo?:null,$observaciones?:null,$permitePrestamo]);
-        $idUnidad=(int)$conexion->lastInsertId();
+        /*
+         * Los artículos CONTABLES pueden registrarse por lote.
+         * Todas las unidades del mismo producto comparten un solo registro en tbl_articulos
+         * y conservan unidades internas separadas para préstamos, daños y trazabilidad.
+         */
+        if ($tipoInventario === 'CONTABLE') {
+            $qArticulo = $conexion->prepare("
+                SELECT idArticulo
+                FROM tbl_articulos
+                WHERE LOWER(TRIM(vNombre)) = LOWER(TRIM(?))
+                  AND COALESCE(LOWER(TRIM(vMarcaModelo)), '') = COALESCE(LOWER(TRIM(?)), '')
+                  AND eTipoInventario = 'CONTABLE'
+                LIMIT 1
+            ");
+            $qArticulo->execute([$nombre, $marcaModelo ?: null]);
+            $idArticulo = (int)($qArticulo->fetchColumn() ?: 0);
+
+            if (!$idArticulo) {
+                $conexion->prepare(
+                    'INSERT INTO tbl_articulos(vNombre,vMarcaModelo,eTipoInventario) VALUES(?,?,?)'
+                )->execute([$nombre,$marcaModelo?:null,$tipoInventario]);
+                $idArticulo=(int)$conexion->lastInsertId();
+            }
+
+            $cantidadInsertar = $esRegistroLote ? $cantidadUnidades : 1;
+            $insertarUnidad = $conexion->prepare("
+                INSERT INTO tbl_unidades_inventario(
+                    idArticulo,idUbicacion,idResponsable,idEstadoFisico,
+                    vNumeroSerie,vNumeroInventario,vNumeroResguardo,
+                    vObservaciones,bPermitePrestamo
+                )
+                VALUES(?,?,?,1,?,?,?,?,?)
+            ");
+
+            $idsUnidadesCreadas = [];
+
+            for ($indice = 0; $indice < $cantidadInsertar; $indice++) {
+                $serieUnidad = $esRegistroLote
+                    ? trim((string)($seriesLote[$indice] ?? ''))
+                    : $serie;
+
+                $inventarioUnidad = $esRegistroLote
+                    ? trim((string)($inventariosLote[$indice] ?? ''))
+                    : $numeroInventario;
+
+                $resguardoUnidad = $esRegistroLote
+                    ? trim((string)($resguardosLote[$indice] ?? ''))
+                    : $numeroResguardo;
+
+                $insertarUnidad->execute([
+                    $idArticulo,
+                    $idUbicacion,
+                    $idResponsable,
+                    $serieUnidad !== '' ? $serieUnidad : null,
+                    $inventarioUnidad !== '' ? $inventarioUnidad : null,
+                    $resguardoUnidad !== '' ? $resguardoUnidad : null,
+                    $observaciones !== '' ? $observaciones : null,
+                    $permitePrestamo
+                ]);
+
+                $idsUnidadesCreadas[] = (int)$conexion->lastInsertId();
+            }
+
+            $idUnidad = $idsUnidadesCreadas[0];
+        } else {
+            /* NO_CONTABLE conserva el registro individual tradicional. */
+            $conexion->prepare(
+                'INSERT INTO tbl_articulos(vNombre,vMarcaModelo,eTipoInventario) VALUES(?,?,?)'
+            )->execute([$nombre,$marcaModelo?:null,$tipoInventario]);
+
+            $idArticulo=(int)$conexion->lastInsertId();
+
+            $conexion->prepare("
+                INSERT INTO tbl_unidades_inventario(
+                    idArticulo,idUbicacion,idResponsable,idEstadoFisico,
+                    vNumeroSerie,vNumeroInventario,vNumeroResguardo,
+                    vObservaciones,bPermitePrestamo
+                )
+                VALUES(?,?,?,1,?,?,?,?,?)
+            ")->execute([
+                $idArticulo,
+                $idUbicacion,
+                $idResponsable,
+                $serie?:null,
+                $numeroInventario?:null,
+                $numeroResguardo?:null,
+                $observaciones?:null,
+                $permitePrestamo
+            ]);
+
+            $idUnidad=(int)$conexion->lastInsertId();
+        }
     }
 
     if ($eliminarImagenes) {
@@ -63,9 +214,40 @@ try {
 
     $conexion->commit();
     $accion = obtenerIdPost('idUnidad') ? 'actualizado' : 'agregado';
-    redireccionar('php/modulos/inventario/detalle.php?idUnidad='.$idUnidad.$sufijoPopup.'&mensaje='.urlencode("Artículo {$nombre} {$accion} correctamente"));
+
+    if ($esRegistroLote) {
+        $mensajeExito = "Se registraron {$cantidadUnidades} unidades de {$nombre} correctamente.";
+        redireccionar(
+            'php/modulos/inventario/contable.php?mensaje=' . urlencode($mensajeExito)
+        );
+    }
+
+    redireccionar(
+        'php/modulos/inventario/detalle.php?idUnidad='
+        . $idUnidad
+        . $sufijoPopup
+        . '&mensaje='
+        . urlencode("Artículo {$nombre} {$accion} correctamente")
+    );
 } catch(Throwable $e) {
-    if($conexion->inTransaction()) $conexion->rollBack();
-    $ruta='php/modulos/inventario/formulario.php?'.($idUnidad?'id='.$idUnidad.'&':'').'tipo=error&mensaje='.urlencode($e->getMessage() ?: 'No fue posible guardar el artículo').$sufijoPopup;
+    if ($conexion->inTransaction()) {
+        $conexion->rollBack();
+    }
+
+    $mensajeError = $e->getMessage() ?: 'No fue posible guardar el artículo.';
+
+    if (
+        $e instanceof PDOException
+        && (string)$e->getCode() === '23000'
+        && str_contains($mensajeError, 'uq_numero_inventario')
+    ) {
+        $mensajeError = 'Ese número de inventario ya está registrado. Cada unidad debe tener un número de inventario único.';
+    }
+
+    $ruta = 'php/modulos/inventario/formulario.php?'
+        . ($idUnidad ? 'id=' . $idUnidad . '&' : '')
+        . 'tipo=error&mensaje=' . urlencode($mensajeError)
+        . $sufijoPopup;
+
     redireccionar($ruta);
 }

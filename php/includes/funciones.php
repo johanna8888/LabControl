@@ -243,13 +243,7 @@ function consultarInventarioCompleto(
         for ($i=0; $i<7; $i++) $parametros[] = "%{$busqueda}%";
     }
 
-    if ($disponibilidad === 'DANADO') {
-        $condiciones[] = "(estado.vNombreEstado = 'DAÑADO' OR EXISTS (
-            SELECT 1 FROM tbl_reportes_dano rd
-            WHERE rd.idUnidadInventario = unidad.idUnidadInventario
-              AND rd.eEstadoReporte = 'ABIERTO'
-        ))";
-    } elseif (in_array($disponibilidad, ['DISPONIBLE','PRESTADO','NO_DISPONIBLE'], true)) {
+    if (in_array($disponibilidad, ['DISPONIBLE','PRESTADO','NO_DISPONIBLE'], true)) {
         $condiciones[] = 'unidad.eDisponibilidad = ?';
         $parametros[] = $disponibilidad;
     }
@@ -464,4 +458,58 @@ function guardarMultiplesImagenes(array $archivos, string $carpetaDestino, strin
         if ($ruta) $rutas[] = $ruta;
     }
     return $rutas;
+}
+
+
+/**
+ * Asocia una persona registrada como estudiante o docente con el catálogo
+ * de responsables. Si el responsable no existe, lo crea automáticamente.
+ */
+function asociarPersonaConResponsable(PDO $conexion, int $idPersona, string $nombrePersona): int
+{
+    $consulta = $conexion->prepare("
+        SELECT idResponsable, idPersona
+        FROM tbl_responsables
+        WHERE LOWER(TRIM(vNombreResponsable)) = LOWER(TRIM(?))
+        LIMIT 1
+        FOR UPDATE
+    ");
+    $consulta->execute([$nombrePersona]);
+    $responsable = $consulta->fetch();
+
+    if ($responsable) {
+        $idResponsable = (int)$responsable['idResponsable'];
+
+        if ($responsable['idPersona'] === null) {
+            $conexion->prepare("
+                UPDATE tbl_responsables
+                SET idPersona = ?, bActivo = 1
+                WHERE idResponsable = ?
+            ")->execute([$idPersona, $idResponsable]);
+        } elseif ((int)$responsable['idPersona'] !== $idPersona) {
+            throw new RuntimeException(
+                'Existe un responsable con el mismo nombre asociado a otra persona.'
+            );
+        } else {
+            $conexion->prepare("
+                UPDATE tbl_responsables
+                SET bActivo = 1
+                WHERE idResponsable = ?
+            ")->execute([$idResponsable]);
+        }
+
+        return $idResponsable;
+    }
+
+    $insertar = $conexion->prepare("
+        INSERT INTO tbl_responsables (
+            vNombreResponsable,
+            idPersona,
+            bActivo
+        )
+        VALUES (?, ?, 1)
+    ");
+    $insertar->execute([$nombrePersona, $idPersona]);
+
+    return (int)$conexion->lastInsertId();
 }

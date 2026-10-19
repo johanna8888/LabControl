@@ -15,6 +15,7 @@ if (!$idReporte) {
 $consultaReporte = $conexion->prepare("
     SELECT
         reporte.idReporteDano,
+        reporte.idUnidadInventario,
         reporte.eOrigenReporte,
         reporte.vNombrePersona,
         reporte.eTipoPersona,
@@ -63,6 +64,14 @@ $tipoPersona = $reporte['eOrigenReporte'] === 'OTRA_CAUSA'
 $identificadorPersona = $reporte['eOrigenReporte'] === 'OTRA_CAUSA'
     ? 'No aplica'
     : ($reporte['vIdentificador'] ?: 'No registrado');
+
+
+$estadosFisicos = $conexion->query("
+    SELECT idEstadoFisico, vNombreEstado, bPermitePrestamo
+    FROM tbl_estados_fisicos
+    WHERE UPPER(TRIM(vNombreEstado)) IN ('BUENO','DAÑADO','FUERA DE SERVICIO')
+    ORDER BY FIELD(UPPER(TRIM(vNombreEstado)), 'BUENO','DAÑADO','FUERA DE SERVICIO')
+")->fetchAll();
 
 /* URL de edición conservando modo popup si aplica. */
 $urlEditar = 'editar.php?id=' . (int)$reporte['idReporteDano'] . ($esModoPopup ? '&popup=1' : '');
@@ -144,13 +153,6 @@ $urlEditar = 'editar.php?id=' . (int)$reporte['idReporteDano'] . ($esModoPopup ?
             <?= escaparTexto($reporte['dtFechaReporte']) ?>
         </div>
 
-        <div class="reporte-detalle-card">
-            <strong>Estado del reporte</strong>
-            <span class="etiqueta <?= $reporte['eEstadoReporte'] === 'ABIERTO' ? 'etiqueta-roja' : 'etiqueta-verde' ?>">
-                <?= escaparTexto($reporte['eEstadoReporte']) ?>
-            </span>
-        </div>
-
         <div class="reporte-detalle-card reporte-detalle-amplio">
             <strong>Motivo</strong>
             <?= escaparTexto($reporte['vMotivo']) ?>
@@ -171,6 +173,43 @@ $urlEditar = 'editar.php?id=' . (int)$reporte['idReporteDano'] . ($esModoPopup ?
             >
         </div>
     <?php endif; ?>
+
+
+    <div class="gestor-estado-equipo">
+        <div>
+            <h3>Actualizar estado del equipo</h3>
+            <p>
+                Usa <strong>BUENO</strong> cuando el equipo ya funcione correctamente,
+                <strong>DAÑADO</strong> si continúa con la falla o
+                <strong>FUERA DE SERVICIO</strong> cuando ya no tenga reparación.
+                El estado interno del reporte se administra automáticamente.
+            </p>
+        </div>
+
+        <form action="actualizar_estado_equipo.php" method="post" class="formulario-estado-equipo">
+            <input type="hidden" name="idReporte" value="<?= (int)$reporte['idReporteDano'] ?>">
+            <input type="hidden" name="idUnidad" value="<?= (int)$reporte['idUnidadInventario'] ?>">
+            <?php if ($esModoPopup): ?>
+                <input type="hidden" name="popup" value="1">
+            <?php endif; ?>
+
+            <div class="campo">
+                <label for="estadoFisicoEquipo">Estado físico actual</label>
+                <select id="estadoFisicoEquipo" name="idEstadoFisico" required>
+                    <?php foreach ($estadosFisicos as $estadoFisico): ?>
+                        <option
+                            value="<?= (int)$estadoFisico['idEstadoFisico'] ?>"
+                            <?= $reporte['vNombreEstado'] === $estadoFisico['vNombreEstado'] ? 'selected' : '' ?>
+                        >
+                            <?= escaparTexto($estadoFisico['vNombreEstado']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <button type="submit" class="boton">Actualizar estado</button>
+        </form>
+    </div>
 
     <div class="acciones-reporte">
         <a class="boton" href="<?= escaparTexto($urlEditar) ?>">

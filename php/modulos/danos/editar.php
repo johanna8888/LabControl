@@ -139,24 +139,6 @@ if (!$reporte) {
                 >
             </div>
 
-            <div class="campo">
-                <label>Estado del reporte</label>
-                <select name="estadoReporte" required>
-                    <option
-                        value="ABIERTO"
-                        <?= $reporte['eEstadoReporte'] === 'ABIERTO' ? 'selected' : '' ?>
-                    >
-                        Abierto
-                    </option>
-                    <option
-                        value="CERRADO"
-                        <?= $reporte['eEstadoReporte'] === 'CERRADO' ? 'selected' : '' ?>
-                    >
-                        Cerrado
-                    </option>
-                </select>
-            </div>
-
             <div class="campo campo-completo">
                 <label>Motivo</label>
                 <input

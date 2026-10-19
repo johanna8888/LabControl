@@ -11,13 +11,11 @@ $tipoPersona = $_POST['tipoPersona'] ?? '';
 $identificador = trim($_POST['identificador'] ?? '');
 $motivo = trim($_POST['motivo'] ?? '');
 $detalle = trim($_POST['detalle'] ?? '');
-$estadoReporte = $_POST['estadoReporte'] ?? '';
 $esPopupFormulario = ($_POST['popup'] ?? '') === '1';
 
 if (
     !$idReporte ||
-    !in_array($origenReporte, ['PERSONA', 'OTRA_CAUSA'], true) ||
-    !in_array($estadoReporte, ['ABIERTO', 'CERRADO'], true)
+    !in_array($origenReporte, ['PERSONA', 'OTRA_CAUSA'], true)
 ) {
     redireccionar(
         'php/modulos/danos/index.php?tipo=error&mensaje=Datos inválidos'
@@ -93,8 +91,7 @@ try {
             vIdentificador = ?,
             vMotivo = ?,
             vDetalle = ?,
-            vRutaEvidencia = ?,
-            eEstadoReporte = ?
+            vRutaEvidencia = ?
         WHERE idReporteDano = ?
     ");
 
@@ -106,7 +103,6 @@ try {
         $motivo,
         $detalle !== '' ? $detalle : null,
         $rutaEvidenciaFinal,
-        $estadoReporte,
         $idReporte
     ]);
 

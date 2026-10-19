@@ -14,6 +14,7 @@ $q=$conexion->prepare("SELECT reporte.*,articulo.vNombre,unidad.eDisponibilidad,
     <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/danos/index.php')) ?>">Daños registrados</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/registrar.php')) ?>">Registrar daño</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/historial.php')) ?>">Historial de reportes</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/danos/fuera_servicio.php')) ?>">Fuera de servicio</a>
 </nav>
 
 <section class="hero">

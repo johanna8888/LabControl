@@ -3,7 +3,6 @@ require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 
 $personaFiltro = trim($_GET['persona'] ?? '');
 $tipoFiltro = trim($_GET['tipoPersona'] ?? '');
-$estadoFiltro = trim($_GET['estado'] ?? '');
 $paginaActual = obtenerPaginaActual();
 
 $condiciones = ['1=1'];
@@ -16,10 +15,6 @@ if ($personaFiltro !== '') {
 if (in_array($tipoFiltro, ['ESTUDIANTE','DOCENTE','OTRO'], true)) {
     $condiciones[] = 'reporte.eTipoPersona=?';
     $parametros[] = $tipoFiltro;
-}
-if (in_array($estadoFiltro, ['ABIERTO','CERRADO'], true)) {
-    $condiciones[] = 'reporte.eEstadoReporte=?';
-    $parametros[] = $estadoFiltro;
 }
 
 $where = implode(' AND ', $condiciones);
@@ -45,6 +40,7 @@ $reportes = $consulta->fetchAll();
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/index.php')) ?>">Daños registrados</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/registrar.php')) ?>">Registrar daño</a>
     <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/danos/historial.php')) ?>">Historial de reportes</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/danos/fuera_servicio.php')) ?>">Fuera de servicio</a>
 </nav>
 
 <section class="hero">
@@ -64,17 +60,12 @@ $reportes = $consulta->fetchAll();
         <option value="DOCENTE" <?= $tipoFiltro==='DOCENTE'?'selected':'' ?>>Docente</option>
         <option value="OTRO" <?= $tipoFiltro==='OTRO'?'selected':'' ?>>Otro</option>
     </select>
-    <select name="estado">
-        <option value="">Todos los estados</option>
-        <option value="ABIERTO" <?= $estadoFiltro==='ABIERTO'?'selected':'' ?>>Abierto</option>
-        <option value="CERRADO" <?= $estadoFiltro==='CERRADO'?'selected':'' ?>>Cerrado</option>
-    </select>
     <button class="boton" type="submit">Filtrar</button>
 </form>
 
 <div class="tabla-responsive">
 <table>
-<thead><tr><th>Equipo</th><th>Persona</th><th>Tipo</th><th>Motivo</th><th>Estado</th><th>Fecha</th><th>Detalles</th></tr></thead>
+<thead><tr><th>Equipo</th><th>Persona</th><th>Tipo</th><th>Motivo</th><th>Fecha</th><th>Detalles</th></tr></thead>
 <tbody>
 <?php foreach ($reportes as $reporte): ?>
 <tr>
@@ -82,7 +73,6 @@ $reportes = $consulta->fetchAll();
     <td><?= escaparTexto($reporte['eOrigenReporte'] === 'OTRA_CAUSA' ? 'Nadie' : ($reporte['vNombrePersona'] ?: 'Nadie')) ?></td>
     <td><?= escaparTexto($reporte['eOrigenReporte'] === 'OTRA_CAUSA' ? 'Ninguna' : ($reporte['eTipoPersona'] ?: 'Ninguna')) ?></td>
     <td><?= escaparTexto($reporte['vMotivo']) ?></td>
-    <td><?= escaparTexto($reporte['eEstadoReporte']) ?></td>
     <td><?= escaparTexto($reporte['dtFechaReporte']) ?></td>
     <td>
         <a class="boton boton-secundario" href="detalle.php?id=<?= (int)$reporte['idReporteDano'] ?>"

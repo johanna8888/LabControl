@@ -81,8 +81,8 @@ try {
             $htmlFilas = '<tr><td colspan="4" style="text-align:center; padding: 26px; color: var(--texto-suave);">No se encontraron artículos con los criterios seleccionados.</td></tr>';
         } else {
             foreach ($registros as $unidad) {
-                $estadoVisual = (int)($unidad['tieneDanoAbierto'] ?? 0) === 1 ? 'DAÑADO' : $unidad['eDisponibilidad'];
-                $claseEtiqueta = $estadoVisual === 'DAÑADO' ? 'etiqueta-roja' : ($estadoVisual === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla');
+                $estadoVisual = $unidad['eDisponibilidad'];
+                $claseEtiqueta = $estadoVisual === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla';
                 $htmlFilas .= '<tr>';
                 $htmlFilas .= '<td>' . escaparTexto($unidad['vNombre']) . '</td>';
                 $htmlFilas .= '<td>' . escaparTexto($unidad['vNombreUbicacion'] ?: 'Sin ubicación') . '</td>';

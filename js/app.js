@@ -123,6 +123,16 @@ function inicializarBusquedaInventario() {
             }, 280);
         });
 
+        /* Enter ejecuta inmediatamente la búsqueda sin recargar la página. */
+        entrada.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Enter') return;
+
+            evento.preventDefault();
+            clearTimeout(temporizador);
+            ejecutarBusquedaInventario(entrada, formulario, tipoInventario, tabla, contenedorPag, 1);
+        });
+
+
         /* Interceptar clics en paginación generada por AJAX para mantener búsqueda. */
         if (contenedorPag) {
             contenedorPag.addEventListener('click', (evento) => {
@@ -456,7 +466,33 @@ function inicializarMensajesSweetAlert() {
     const esError = mensaje.dataset.tipo === 'error';
     if (window.Swal) {
         mensaje.style.display = 'none';
-        Swal.fire({ icon: esError ? 'error' : 'success', title: esError ? 'No se pudo completar' : 'Operación realizada', text: texto, confirmButtonText: 'Aceptar' });
+
+        let titulo = esError ? 'No se pudo completar' : 'Operación realizada';
+
+        if (/número de inventario/i.test(texto) && /registrad|repet|único/i.test(texto)) {
+            titulo = 'Número de inventario duplicado';
+        } else if (/artículo.+agregado/i.test(texto)) {
+            titulo = 'Artículo agregado';
+        } else if (/artículo.+actualizado/i.test(texto)) {
+            titulo = 'Artículo actualizado';
+        } else if (/préstamo.+registrado/i.test(texto)) {
+            titulo = 'Préstamo registrado';
+        } else if (/devolución/i.test(texto)) {
+            titulo = 'Devolución registrada';
+        } else if (/daño.+registrado/i.test(texto)) {
+            titulo = 'Daño registrado';
+        } else if (/ubicación.+eliminada/i.test(texto)) {
+            titulo = 'Ubicación eliminada';
+        } else if (/estado.+actualizado/i.test(texto)) {
+            titulo = 'Estado actualizado';
+        }
+
+        Swal.fire({
+            icon: esError ? 'error' : 'success',
+            title: titulo,
+            text: texto,
+            confirmButtonText: 'Aceptar'
+        });
     }
 }
 
@@ -928,6 +964,458 @@ function inicializarEditorImagenesArticulo() {
 }
 
 
+
+/**
+ * Administra el modal para crear y modificar ubicaciones desde la sección Ubicaciones.
+ */
+function inicializarAdministracionUbicaciones() {
+    const modal = document.getElementById('modalAdministrarUbicacion');
+    if (!modal) return;
+
+    const botonAgregar = document.getElementById('abrirModalAgregarUbicacion');
+    const botonesModificar = document.querySelectorAll('.boton-modificar-ubicacion');
+    const inputId = document.getElementById('idUbicacionAdministrar');
+    const inputNombre = document.getElementById('nombreUbicacionAdministrar');
+    const titulo = document.getElementById('tituloAdministrarUbicacion');
+    const descripcion = document.getElementById('descripcionAdministrarUbicacion');
+    const mensaje = document.getElementById('mensajeAdministrarUbicacion');
+    const guardar = document.getElementById('guardarUbicacionAdministrar');
+
+    const limpiarMensaje = () => {
+        mensaje.textContent = '';
+        mensaje.classList.remove('error','exito');
+    };
+
+    const abrir = (id = '', nombre = '') => {
+        inputId.value = id;
+        inputNombre.value = nombre;
+        limpiarMensaje();
+
+        const editando = id !== '';
+        titulo.textContent = editando ? 'Modificar ubicación' : 'Agregar ubicación';
+        descripcion.textContent = editando
+            ? 'Cambia el nombre de la ubicación. Los artículos relacionados conservarán esta misma ubicación.'
+            : 'Registra una nueva ubicación para utilizarla en el inventario.';
+        guardar.textContent = editando ? 'Guardar cambios' : 'Guardar ubicación';
+
+        modal.classList.add('abierto');
+        modal.setAttribute('aria-hidden','false');
+        setTimeout(() => inputNombre.focus(), 50);
+    };
+
+    const cerrar = () => {
+        modal.classList.remove('abierto');
+        modal.setAttribute('aria-hidden','true');
+        limpiarMensaje();
+    };
+
+    botonAgregar?.addEventListener('click', () => abrir());
+
+    botonesModificar.forEach((boton) => {
+        boton.addEventListener('click', () => {
+            abrir(boton.dataset.id || '', boton.dataset.nombre || '');
+        });
+    });
+
+    modal.querySelectorAll('[data-cerrar-modal-ubicacion]').forEach((boton) => {
+        boton.addEventListener('click', cerrar);
+    });
+
+    modal.addEventListener('click', (evento) => {
+        if (evento.target === modal) cerrar();
+    });
+
+    guardar?.addEventListener('click', async () => {
+        const id = inputId.value;
+        const nombre = inputNombre.value.trim();
+
+        if (nombre.length < 2 || nombre.length > 120) {
+            mensaje.textContent = 'Escribe un nombre entre 2 y 120 caracteres.';
+            mensaje.classList.add('error');
+            return;
+        }
+
+        guardar.disabled = true;
+
+        try {
+            const datos = new FormData();
+            datos.append('nombre', nombre);
+
+            const endpoint = id ? 'actualizar_ubicacion.php' : 'guardar_ubicacion.php';
+            if (id) datos.append('idUbicacion', id);
+
+            const respuesta = await fetch(endpoint, { method:'POST', body:datos });
+            const resultado = await respuesta.json();
+
+            if (!resultado.exito) {
+                mensaje.textContent = resultado.mensaje || 'No fue posible guardar la ubicación.';
+                mensaje.classList.add('error');
+                return;
+            }
+
+            if (window.Swal) {
+                await Swal.fire({
+                    icon:'success',
+                    title:id ? 'Ubicación actualizada' : 'Ubicación agregada',
+                    text: resultado.mensaje || resultado.nombre || nombre,
+                    confirmButtonText:'Aceptar'
+                });
+            }
+
+            window.location.reload();
+        } catch (_) {
+            mensaje.textContent = 'No fue posible conectar con el servidor.';
+            mensaje.classList.add('error');
+        } finally {
+            guardar.disabled = false;
+        }
+    });
+}
+
+
+/**
+ * Alterna entre registro individual y registro por lote.
+ * El lote se utiliza únicamente al crear artículos CONTABLES.
+ */
+function inicializarRegistroLoteInventario() {
+    const tipo = document.getElementById('tipoInventarioSelect');
+    const bloque = document.getElementById('bloqueLoteContable');
+    const cantidad = document.getElementById('cantidadUnidades');
+    const cuerpo = document.getElementById('filasIdentificadoresLote');
+    const camposIndividuales = document.querySelectorAll('.campo-identificador-individual');
+
+    if (!tipo || !bloque || !cantidad || !cuerpo) return;
+
+    const crearFila = (indice) => {
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+            <td><strong>${indice + 1}</strong></td>
+            <td><input type="text" name="serieLote[]" maxlength="120" placeholder="Serie ${indice + 1}"></td>
+            <td><input type="text" name="numeroInventarioLote[]" maxlength="120" placeholder="Inventario ${indice + 1}"></td>
+            <td><input type="text" name="numeroResguardoLote[]" maxlength="120" placeholder="Resguardo ${indice + 1}"></td>
+        `;
+        return fila;
+    };
+
+    const renderFilas = () => {
+        const total = Math.max(1, Math.min(100, parseInt(cantidad.value || '1', 10)));
+        const actuales = [...cuerpo.querySelectorAll('tr')];
+        const valores = actuales.map((fila) =>
+            [...fila.querySelectorAll('input')].map((input) => input.value)
+        );
+
+        cuerpo.innerHTML = '';
+
+        for (let i = 0; i < total; i++) {
+            const fila = crearFila(i);
+            const inputs = fila.querySelectorAll('input');
+
+            if (valores[i]) {
+                inputs.forEach((input, indiceInput) => {
+                    input.value = valores[i][indiceInput] || '';
+                });
+            }
+
+            cuerpo.appendChild(fila);
+        }
+    };
+
+    const actualizarModo = () => {
+        const esContable = tipo.value === 'CONTABLE';
+
+        bloque.hidden = !esContable;
+        bloque.style.display = esContable ? '' : 'none';
+
+        cantidad.disabled = !esContable;
+
+        cuerpo.querySelectorAll('input').forEach((input) => {
+            input.disabled = !esContable;
+        });
+
+        camposIndividuales.forEach((campo) => {
+            campo.hidden = esContable;
+            campo.style.display = esContable ? 'none' : '';
+            campo.querySelectorAll('input').forEach((input) => {
+                input.disabled = esContable;
+            });
+        });
+
+        if (esContable) {
+            renderFilas();
+            cuerpo.querySelectorAll('input').forEach((input) => {
+                input.disabled = false;
+            });
+        }
+    };
+
+    tipo.addEventListener('change', actualizarModo);
+    cantidad.addEventListener('input', renderFilas);
+    cantidad.addEventListener('change', renderFilas);
+
+    actualizarModo();
+}
+
+
+
+/**
+ * Permite registrar responsables desde el formulario de inventario.
+ * Estudiantes y docentes se asocian con tbl_personas mediante su identificador.
+ */
+function inicializarNuevoResponsable() {
+    const select = document.getElementById('responsableArticuloSelect');
+    const modal = document.getElementById('modalNuevoResponsable');
+
+    if (!select || !modal) return;
+
+    const nombre = document.getElementById('nombreNuevoResponsable');
+    const tipo = document.getElementById('tipoNuevoResponsable');
+    const identificador = document.getElementById('identificadorNuevoResponsable');
+    const mensaje = document.getElementById('mensajeNuevoResponsable');
+    const guardar = document.getElementById('guardarNuevoResponsable');
+
+    const limpiarMensaje = () => {
+        mensaje.textContent = '';
+        mensaje.classList.remove('error', 'exito');
+    };
+
+    const abrir = () => {
+        limpiarMensaje();
+        modal.classList.add('abierto');
+        modal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => nombre.focus(), 50);
+    };
+
+    const cerrar = () => {
+        modal.classList.remove('abierto');
+        modal.setAttribute('aria-hidden', 'true');
+        limpiarMensaje();
+
+        if (select.value === 'OTRO_RESPONSABLE') {
+            select.value = '';
+        }
+    };
+
+    select.addEventListener('change', () => {
+        if (select.value === 'OTRO_RESPONSABLE') abrir();
+    });
+
+
+    modal.querySelectorAll('[data-cerrar-responsable]').forEach((boton) => {
+        boton.addEventListener('click', cerrar);
+    });
+
+    guardar.addEventListener('click', async () => {
+        const nombreValor = nombre.value.trim();
+        const tipoValor = tipo.value;
+        const identificadorValor = identificador.value.trim();
+
+        if (nombreValor.length < 2 || nombreValor.length > 150) {
+            mensaje.textContent = 'Escribe un nombre válido entre 2 y 150 caracteres.';
+            mensaje.classList.add('error');
+            return;
+        }
+
+        if (identificadorValor !== '' && !/^[0-9]{1,8}$/.test(identificadorValor)) {
+            mensaje.textContent = 'Si capturas un número de control o empleado, debe contener solamente números y máximo 8 dígitos.';
+            mensaje.classList.add('error');
+            identificador.focus();
+            return;
+        }
+
+        guardar.disabled = true;
+
+        try {
+            const datos = new FormData();
+            datos.append('nombre', nombreValor);
+            datos.append('tipo', tipoValor);
+            datos.append('identificador', identificadorValor);
+
+            const respuesta = await fetch('guardar_responsable.php', {
+                method: 'POST',
+                body: datos
+            });
+
+            const resultado = await respuesta.json();
+
+            if (!resultado.exito) {
+                mensaje.textContent = resultado.mensaje || 'No fue posible registrar al responsable.';
+                mensaje.classList.add('error');
+                return;
+            }
+
+            const opcion = new Option(resultado.nombre, resultado.id, true, true);
+            select.insertBefore(opcion, select.querySelector('option[value="OTRO_RESPONSABLE"]'));
+            select.value = String(resultado.id);
+
+            nombre.value = '';
+            identificador.value = '';
+            tipo.value = 'ESTUDIANTE';
+            cerrar();
+
+            if (window.Swal) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Responsable registrado',
+                    text: resultado.mensaje,
+                    confirmButtonText: 'Aceptar'
+                });
+            }
+        } catch (_) {
+            mensaje.textContent = 'No fue posible conectar con el servidor.';
+            mensaje.classList.add('error');
+        } finally {
+            guardar.disabled = false;
+        }
+    });
+
+}
+
+
+/**
+ * Administra el catálogo de responsables.
+ * Estudiantes y docentes quedan vinculados con tbl_personas.
+ */
+function inicializarAdministracionResponsables() {
+    const modal = document.getElementById('modalAdministrarResponsable');
+
+    if (!modal) return;
+
+    const botonAgregar = document.getElementById('abrirModalAgregarResponsable');
+    const botonesModificar = document.querySelectorAll('.boton-modificar-responsable');
+
+    const id = document.getElementById('idResponsableAdministrar');
+    const nombre = document.getElementById('nombreResponsableAdministrar');
+    const tipo = document.getElementById('tipoResponsableAdministrar');
+    const identificador = document.getElementById('identificadorResponsableAdministrar');
+
+    const titulo = document.getElementById('tituloAdministrarResponsable');
+    const descripcion = document.getElementById('descripcionAdministrarResponsable');
+    const mensaje = document.getElementById('mensajeAdministrarResponsable');
+    const guardar = document.getElementById('guardarResponsableAdministrar');
+
+    const limpiarMensaje = () => {
+        mensaje.textContent = '';
+        mensaje.classList.remove('error', 'exito');
+    };
+
+    const abrir = (datos = null) => {
+        limpiarMensaje();
+
+        const editando = datos !== null;
+
+        id.value = editando ? datos.id : '';
+        nombre.value = editando ? datos.nombre : '';
+        tipo.value = editando ? datos.tipo : 'ESTUDIANTE';
+        identificador.value = editando ? datos.identificador : '';
+
+        titulo.textContent = editando
+            ? 'Modificar responsable'
+            : 'Agregar responsable';
+
+        descripcion.textContent = editando
+            ? 'Actualiza los datos. El número de control o empleado es opcional.'
+            : 'Registra a la persona responsable. El número de control o empleado es opcional.';
+
+        guardar.textContent = editando
+            ? 'Guardar cambios'
+            : 'Guardar responsable';
+
+
+        modal.classList.add('abierto');
+        modal.setAttribute('aria-hidden', 'false');
+
+        setTimeout(() => nombre.focus(), 50);
+    };
+
+    const cerrar = () => {
+        modal.classList.remove('abierto');
+        modal.setAttribute('aria-hidden', 'true');
+        limpiarMensaje();
+    };
+
+    botonAgregar?.addEventListener('click', () => abrir());
+
+    botonesModificar.forEach((boton) => {
+        boton.addEventListener('click', () => {
+            abrir({
+                id: boton.dataset.id || '',
+                nombre: boton.dataset.nombre || '',
+                tipo: boton.dataset.tipo || 'OTRO',
+                identificador: boton.dataset.identificador || ''
+            });
+        });
+    });
+
+
+    modal.querySelectorAll('[data-cerrar-modal-responsable]').forEach((boton) => {
+        boton.addEventListener('click', cerrar);
+    });
+
+    modal.addEventListener('click', (evento) => {
+        if (evento.target === modal) cerrar();
+    });
+
+    guardar?.addEventListener('click', async () => {
+        const nombreValor = nombre.value.trim();
+        const tipoValor = tipo.value;
+        const identificadorValor = identificador.value.trim();
+
+        if (nombreValor.length < 2 || nombreValor.length > 150) {
+            mensaje.textContent = 'Escribe un nombre válido entre 2 y 150 caracteres.';
+            mensaje.classList.add('error');
+            nombre.focus();
+            return;
+        }
+
+        if (identificadorValor !== '' && !/^[0-9]{1,8}$/.test(identificadorValor)) {
+            mensaje.textContent = 'Si capturas un número de control o empleado, debe contener solamente números y máximo 8 dígitos.';
+            mensaje.classList.add('error');
+            identificador.focus();
+            return;
+        }
+
+        guardar.disabled = true;
+
+        try {
+            const datos = new FormData();
+            datos.append('idResponsable', id.value);
+            datos.append('nombre', nombreValor);
+            datos.append('tipo', tipoValor);
+            datos.append('identificador', identificadorValor);
+
+            const respuesta = await fetch('guardar_responsable.php', {
+                method: 'POST',
+                body: datos
+            });
+
+            const resultado = await respuesta.json();
+
+            if (!resultado.exito) {
+                mensaje.textContent = resultado.mensaje || 'No fue posible guardar al responsable.';
+                mensaje.classList.add('error');
+                return;
+            }
+
+            if (window.Swal) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: id.value ? 'Responsable actualizado' : 'Responsable registrado',
+                    text: resultado.mensaje,
+                    confirmButtonText: 'Aceptar'
+                });
+            }
+
+            window.location.reload();
+        } catch (_) {
+            mensaje.textContent = 'No fue posible conectar con el servidor.';
+            mensaje.classList.add('error');
+        } finally {
+            guardar.disabled = false;
+        }
+    });
+}
+
+
 /* =========================================================
    PUNTO DE ENTRADA ÚNICO
    ========================================================= */
@@ -945,8 +1433,12 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBuscadorEquipos();
     inicializarBuscadoresMultiples();
     inicializarNuevaUbicacion();
+    inicializarNuevoResponsable();
+    inicializarAdministracionUbicaciones();
+    inicializarAdministracionResponsables();
     inicializarGaleriaArticulo();
     inicializarEditorImagenesArticulo();
+    inicializarRegistroLoteInventario();
 
     inicializarCamposOrigenDano();
     inicializarCamposDanoDevolucion();

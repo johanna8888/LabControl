@@ -34,6 +34,7 @@ $ubicaciones = $conexion->query("
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/responsables.php')) ?>">Responsables</a>
 </nav>
 <?php endif; ?>
 
@@ -71,7 +72,6 @@ $ubicaciones = $conexion->query("
                 <option value="DISPONIBLE" <?= $disponibilidad === 'DISPONIBLE' ? 'selected' : '' ?>>Disponible</option>
                 <option value="PRESTADO" <?= $disponibilidad === 'PRESTADO' ? 'selected' : '' ?>>Prestado</option>
                 <option value="NO_DISPONIBLE" <?= $disponibilidad === 'NO_DISPONIBLE' ? 'selected' : '' ?>>No disponible</option>
-                <option value="DANADO" <?= $disponibilidad === 'DANADO' ? 'selected' : '' ?>>Dañado</option>
             </select>
         </div>
 
@@ -129,8 +129,8 @@ $ubicaciones = $conexion->query("
                         <td><?= escaparTexto($unidad['vNombre']) ?></td>
                         <td><?= escaparTexto($unidad['vNombreUbicacion'] ?: 'Sin ubicación') ?></td>
                         <td>
-                            <span class="etiqueta <?= (int)($unidad['tieneDanoAbierto'] ?? 0) === 1 ? 'etiqueta-roja' : ($unidad['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla') ?>">
-                                <?= (int)($unidad['tieneDanoAbierto'] ?? 0) === 1 ? 'DAÑADO' : escaparTexto($unidad['eDisponibilidad']) ?>
+                            <span class="etiqueta <?= $unidad['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla' ?>">
+                                <?= escaparTexto($unidad['eDisponibilidad']) ?>
                             </span>
                         </td>
                         <td>

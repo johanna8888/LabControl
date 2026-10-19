@@ -2415,3 +2415,223 @@ body.modo-popup .boton-regresar-popup {
         margin-right: 18px;
     }
 }
+
+
+/* =========================================================
+   V12 - CLARIDAD DE ESTADOS Y ADMINISTRACIÓN
+   ========================================================= */
+
+/* Se conserva solamente la etiqueta de sección y el título principal. */
+.hero > div > p:not(.hero-etiqueta) {
+    display: none;
+}
+
+.campo small {
+    display: block;
+    margin-top: 6px;
+    color: var(--texto-suave);
+    line-height: 1.4;
+}
+
+.estado-principal-articulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border: 1px solid #d7e5ef;
+    border-radius: 12px;
+    background: #f8fbfd;
+}
+
+.estado-principal-titulo {
+    color: #516b82;
+    font-size: .78rem;
+    font-weight: 900;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.acciones-tabla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gestor-estado-equipo {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid #d4e3ee;
+    border-radius: 14px;
+    background: #f7fbfe;
+}
+
+.gestor-estado-equipo h3 {
+    margin: 0 0 7px;
+}
+
+.gestor-estado-equipo p {
+    margin: 0 0 16px;
+    color: var(--texto-suave);
+    line-height: 1.5;
+}
+
+.formulario-estado-equipo {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+}
+
+.formulario-estado-equipo .campo {
+    flex: 1;
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .formulario-estado-equipo {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+
+/* =========================================================
+   V13 - REGISTRO CONTABLE POR LOTE
+   ========================================================= */
+.bloque-lote-contable {
+    padding: 20px;
+    border: 1px solid #cfe0ec;
+    border-radius: 14px;
+    background: #f7fbfe;
+}
+
+.encabezado-lote {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 22px;
+    margin-bottom: 14px;
+}
+
+.encabezado-lote h3 {
+    margin: 4px 0 6px;
+}
+
+.encabezado-lote p {
+    margin: 0;
+    color: var(--texto-suave);
+    line-height: 1.5;
+}
+
+.etiqueta-formulario {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #dceefb;
+    color: #0b3c68;
+    font-size: .74rem;
+    font-weight: 900;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.cantidad-lote {
+    width: min(180px, 100%);
+    flex: 0 0 auto;
+}
+
+.nota-lote {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eaf4fa;
+    color: #35566f;
+}
+
+.tabla-lote-identificadores input {
+    min-width: 150px;
+    width: 100%;
+}
+
+.seccion-unidades-contables {
+    margin-top: 18px;
+}
+
+@media (max-width: 760px) {
+    .encabezado-lote {
+        flex-direction: column;
+    }
+
+    .cantidad-lote {
+        width: 100%;
+    }
+}
+
+
+/* =========================================================
+   V14 - REGISTRO DE RESPONSABLES
+   ========================================================= */
+.formulario-responsable-modal {
+    padding: 0 24px;
+}
+
+.formulario-responsable-modal .campo {
+    margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+    .formulario-responsable-modal {
+        padding: 0 18px;
+    }
+}
+
+
+/* =========================================================
+   V15 - MÓDULO RESPONSABLES
+   ========================================================= */
+
+.formulario-responsable-modal {
+    padding: 0 24px;
+}
+
+.formulario-responsable-modal .campo-completo {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+    .formulario-responsable-modal {
+        padding: 0 18px;
+    }
+}
+
+
+/* =========================================================
+   V16 - CORRECCIONES DE FORMULARIOS Y ALERTAS
+   ========================================================= */
+
+/* El registro por lote debe desaparecer por completo en NO CONTABLE. */
+.bloque-lote-contable[hidden] {
+    display: none !important;
+}
+
+/* SweetAlert siempre por encima de ventanas internas y popups. */
+.swal2-container {
+    z-index: 9999999 !important;
+}
+
+.swal2-popup {
+    z-index: 10000000 !important;
+}
+
+.texto-opcional {
+    color: var(--texto-suave);
+    font-size: .82em;
+    font-weight: 600;
+}
+
+
+/* V17 - Tipo de responsable simplificado */
+#tipoResponsableAdministrar,
+#tipoNuevoResponsable {
+    width: 100%;
+}

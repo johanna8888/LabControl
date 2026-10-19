@@ -6,6 +6,12 @@ $equipos = $conexion->query("
     FROM tbl_unidades_inventario unidad
     INNER JOIN tbl_articulos articulo ON articulo.idArticulo=unidad.idArticulo
     WHERE unidad.bActivo=1
+      AND NOT EXISTS (
+          SELECT 1
+          FROM tbl_reportes_dano reporteAbierto
+          WHERE reporteAbierto.idUnidadInventario = unidad.idUnidadInventario
+            AND reporteAbierto.eEstadoReporte = 'ABIERTO'
+      )
     ORDER BY articulo.vNombre
 ")->fetchAll();
 ?>
@@ -14,6 +20,7 @@ $equipos = $conexion->query("
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/index.php')) ?>">Daños registrados</a>
     <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/danos/registrar.php')) ?>">Registrar daño</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/danos/historial.php')) ?>">Historial de reportes</a>
+    <a href="<?= escaparTexto(construirUrl('php/modulos/danos/fuera_servicio.php')) ?>">Fuera de servicio</a>
 </nav>
 
 

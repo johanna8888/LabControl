@@ -58,6 +58,28 @@ if ($articulo['eDisponibilidad'] === 'PRESTADO') {
 }
 $q=$conexion->prepare("SELECT eOrigenReporte,vNombrePersona,eTipoPersona,vIdentificador,vMotivo,vDetalle,dtFechaReporte FROM tbl_reportes_dano WHERE idUnidadInventario=? AND eEstadoReporte='ABIERTO' ORDER BY dtFechaReporte DESC LIMIT 1");
 $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: null;
+
+$unidadesContables = [];
+if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
+    $qUnidades = $conexion->prepare("
+        SELECT
+            unidad.idUnidadInventario,
+            unidad.vNumeroSerie,
+            unidad.vNumeroInventario,
+            unidad.vNumeroResguardo,
+            unidad.eDisponibilidad,
+            estado.vNombreEstado
+        FROM tbl_unidades_inventario unidad
+        LEFT JOIN tbl_estados_fisicos estado
+            ON estado.idEstadoFisico = unidad.idEstadoFisico
+        WHERE unidad.idArticulo = ?
+          AND unidad.bActivo = 1
+        ORDER BY unidad.idUnidadInventario
+    ");
+    $qUnidades->execute([$idArticulo]);
+    $unidadesContables = $qUnidades->fetchAll();
+}
+
 ?>
 
 <section class="hero">
@@ -70,7 +92,56 @@ $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: 
 
 <section class="ficha-articulo">
     <aside class="ficha-imagen">
-        <?php if ($imagenesArticulo): ?>
+        
+<?php if ($unidadesContables): ?>
+<section class="seccion seccion-unidades-contables">
+    <div class="cabecera-seccion-inline">
+        <div>
+            <h2>Unidades registradas</h2>
+            <p><?= count($unidadesContables) ?> unidad(es) forman parte de este artículo contable.</p>
+        </div>
+    </div>
+
+    <div class="tabla-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Unidad</th>
+                    <th>Serie</th>
+                    <th>No. inventario</th>
+                    <th>No. resguardo</th>
+                    <th>Estado</th>
+                    <th>Disponibilidad</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($unidadesContables as $indiceUnidad => $unidadContable): ?>
+                <tr>
+                    <td><?= $indiceUnidad + 1 ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroSerie'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroInventario'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroResguardo'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNombreEstado'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['eDisponibilidad']) ?></td>
+                    <td>
+                        <a
+                            class="boton boton-secundario"
+                            href="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
+                            data-popup-url="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
+                        >
+                            Ver unidad
+                        </a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php if ($imagenesArticulo): ?>
             <button type="button" class="boton-imagen-principal" data-abrir-galeria="0" aria-label="Ver imágenes en grande">
                 <img class="imagen-articulo" src="<?= escaparTexto(construirUrl($imagenesArticulo[0])) ?>" alt="Imagen del artículo">
             </button>
@@ -87,18 +158,30 @@ $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: 
     </aside>
 
     <div class="ficha-contenido">
-        <div class="ficha-resumen">
-            <span class="etiqueta etiqueta-verde">
-                <?= escaparTexto($articulo['vNombreEstado']) ?>
-            </span>
+        <?php
+        $estadoPrincipal = 'DISPONIBLE';
+        $claseEstadoPrincipal = 'etiqueta-verde';
 
-            <span class="etiqueta <?= $articulo['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla' ?>">
-                <?= escaparTexto($articulo['eDisponibilidad']) ?>
-            </span>
+        $estadoFisicoActual = mb_strtoupper(trim((string)($articulo['vNombreEstado'] ?? '')));
 
-            <span class="etiqueta etiqueta-amarilla">
-                <?= escaparTexto($articulo['eTipoInventario']) ?>
-            </span>
+        if ($estadoFisicoActual === 'FUERA DE SERVICIO') {
+            $estadoPrincipal = 'FUERA DE SERVICIO';
+            $claseEstadoPrincipal = 'etiqueta-roja';
+        } elseif ($estadoFisicoActual === 'DAÑADO' || $danoActivo) {
+            $estadoPrincipal = 'DAÑADO';
+            $claseEstadoPrincipal = 'etiqueta-roja';
+        } elseif ($prestamoActivo) {
+            $estadoPrincipal = 'PRESTADO';
+            $claseEstadoPrincipal = 'etiqueta-amarilla';
+        } elseif ($articulo['eDisponibilidad'] === 'NO_DISPONIBLE') {
+            $estadoPrincipal = 'NO DISPONIBLE';
+            $claseEstadoPrincipal = 'etiqueta-amarilla';
+        }
+        ?>
+
+        <div class="estado-principal-articulo">
+            <span class="estado-principal-titulo">Estado actual</span>
+            <span class="etiqueta <?= $claseEstadoPrincipal ?>"><?= escaparTexto($estadoPrincipal) ?></span>
         </div>
 
         <div class="ficha-datos">
@@ -133,6 +216,16 @@ $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: 
             </div>
 
             <div class="ficha-dato">
+                <strong>Tipo de inventario</strong>
+                <?= escaparTexto($articulo['eTipoInventario']) ?>
+            </div>
+
+            <div class="ficha-dato">
+                <strong>Estado físico</strong>
+                <?= escaparTexto($articulo['vNombreEstado'] ?: '—') ?>
+            </div>
+
+            <div class="ficha-dato">
                 <strong>Se puede prestar</strong>
                 <?= (int)$articulo['bPermitePrestamo'] === 1 ? 'Sí' : 'No' ?>
             </div>
@@ -159,7 +252,7 @@ $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: 
             <h3>Estado actual del artículo</h3>
             <?php if ($danoActivo): ?>
                 <div class="estado-contextual-item estado-danado">
-                    <strong>Dañado</strong>
+                    <strong>Daño registrado</strong>
                     <?php if (($danoActivo['eOrigenReporte'] ?? '') === 'PERSONA'): ?>
                         <span>
                             <b>Reportado por:</b>
@@ -201,6 +294,55 @@ $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: 
     </div>
 </section>
 
+
+
+<?php if ($unidadesContables): ?>
+<section class="seccion seccion-unidades-contables">
+    <div class="cabecera-seccion-inline">
+        <div>
+            <h2>Unidades registradas</h2>
+            <p><?= count($unidadesContables) ?> unidad(es) forman parte de este artículo contable.</p>
+        </div>
+    </div>
+
+    <div class="tabla-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Unidad</th>
+                    <th>Serie</th>
+                    <th>No. inventario</th>
+                    <th>No. resguardo</th>
+                    <th>Estado</th>
+                    <th>Disponibilidad</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($unidadesContables as $indiceUnidad => $unidadContable): ?>
+                <tr>
+                    <td><?= $indiceUnidad + 1 ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroSerie'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroInventario'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNumeroResguardo'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['vNombreEstado'] ?: '—') ?></td>
+                    <td><?= escaparTexto($unidadContable['eDisponibilidad']) ?></td>
+                    <td>
+                        <a
+                            class="boton boton-secundario"
+                            href="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
+                            data-popup-url="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
+                        >
+                            Ver unidad
+                        </a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php endif; ?>
 
 <?php if ($imagenesArticulo): ?>
 <div id="galeriaArticulo" class="galeria-modal" aria-hidden="true" data-imagenes='<?= escaparTexto(json_encode(array_map(fn($r)=>construirUrl($r), $imagenesArticulo), JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)) ?>'>

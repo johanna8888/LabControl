@@ -25,17 +25,11 @@ try {
         throw new RuntimeException('La ubicación ya no existe.');
     }
 
-    $consultaUso = $conexion->prepare("
-        SELECT COUNT(*)
-        FROM tbl_unidades_inventario
+$conexion->prepare("
+        UPDATE tbl_unidades_inventario
+        SET idUbicacion = NULL
         WHERE idUbicacion = ?
-          AND bActivo = 1
-    ");
-    $consultaUso->execute([$idUbicacion]);
-
-    if ((int)$consultaUso->fetchColumn() > 0) {
-        throw new RuntimeException('No puedes eliminar esta ubicación porque todavía está asignada a uno o más artículos.');
-    }
+    ")->execute([$idUbicacion]);
 
     $eliminar = $conexion->prepare("DELETE FROM tbl_ubicaciones WHERE idUbicacion = ?");
     $eliminar->execute([$idUbicacion]);
