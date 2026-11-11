@@ -5,15 +5,15 @@ $consulta = $conexion->query("
     SELECT
         responsable.idResponsable,
         responsable.vNombreResponsable,
-        responsable.vTipoResponsable,
-        responsable.idPersona,
         responsable.bActivo,
-        persona.eTipoPersona,
-        persona.vIdentificador,
+        usuario.idUsuario,
+        usuario.vUsuario,
+        usuario.eRol,
+        usuario.bActivo AS usuarioActivo,
         COUNT(unidad.idUnidadInventario) AS articulosAsociados
     FROM tbl_responsables responsable
-    LEFT JOIN tbl_personas persona
-        ON persona.idPersona = responsable.idPersona
+    LEFT JOIN tbl_usuarios usuario
+        ON usuario.idResponsable = responsable.idResponsable
     LEFT JOIN tbl_unidades_inventario unidad
         ON unidad.idResponsable = responsable.idResponsable
        AND unidad.bActivo = 1
@@ -21,11 +21,11 @@ $consulta = $conexion->query("
     GROUP BY
         responsable.idResponsable,
         responsable.vNombreResponsable,
-        responsable.vTipoResponsable,
-        responsable.idPersona,
         responsable.bActivo,
-        persona.eTipoPersona,
-        persona.vIdentificador
+        usuario.idUsuario,
+        usuario.vUsuario,
+        usuario.eRol,
+        usuario.bActivo
     ORDER BY responsable.vNombreResponsable
 ");
 $responsables = $consulta->fetchAll();
@@ -36,9 +36,6 @@ $responsables = $consulta->fetchAll();
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/completo.php')) ?>">Inventario completo</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/contable.php')) ?>">Inventario contable</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
-    <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/inventario/responsables.php')) ?>">Responsables</a>
 </nav>
 <?php endif; ?>
 
@@ -54,8 +51,8 @@ $responsables = $consulta->fetchAll();
         <div>
             <h2>Responsables registrados</h2>
             <p>
-                Los estudiantes y docentes registrados en préstamos o daños se asocian
-                automáticamente con este catálogo.
+                Administra a las personas responsables de los artículos y, si lo necesitas,
+                concédeles acceso al sistema como administradores.
             </p>
         </div>
 
@@ -69,8 +66,8 @@ $responsables = $consulta->fetchAll();
             <thead>
                 <tr>
                     <th>Responsable</th>
-                    <th>Tipo</th>
-                    <th>No. control / empleado</th>
+                    <th>Acceso al sistema</th>
+                    <th>Usuario</th>
                     <th>Artículos asociados</th>
                     <th>Acciones</th>
                 </tr>
@@ -85,20 +82,24 @@ $responsables = $consulta->fetchAll();
                 </tr>
             <?php else: ?>
                 <?php foreach ($responsables as $responsable): ?>
+                    <?php
+                    $tieneCuenta = !empty($responsable['idUsuario']);
+                    $accesoActivo = $tieneCuenta && (int)$responsable['usuarioActivo'] === 1;
+                    ?>
                     <tr>
                         <td><?= escaparTexto($responsable['vNombreResponsable']) ?></td>
 
                         <td>
-                            <?= escaparTexto(
-                                in_array(($responsable['vTipoResponsable'] ?? ''), ['ESTUDIANTE','DOCENTE'], true)
-                                    ? $responsable['vTipoResponsable']
-                                    : 'OTRO'
-                            ) ?>
+                            <?php if ($accesoActivo): ?>
+                                <span class="etiqueta etiqueta-verde">Administrador</span>
+                            <?php elseif ($tieneCuenta): ?>
+                                <span class="etiqueta etiqueta-amarilla">Acceso desactivado</span>
+                            <?php else: ?>
+                                <span class="texto-suave">Sin acceso</span>
+                            <?php endif; ?>
                         </td>
 
-                        <td>
-                            <?= escaparTexto($responsable['vIdentificador'] ?: 'No aplica') ?>
-                        </td>
+                        <td><?= escaparTexto($responsable['vUsuario'] ?: '—') ?></td>
 
                         <td><?= (int)$responsable['articulosAsociados'] ?></td>
 
@@ -109,19 +110,16 @@ $responsables = $consulta->fetchAll();
                                     class="boton boton-secundario boton-modificar-responsable"
                                     data-id="<?= (int)$responsable['idResponsable'] ?>"
                                     data-nombre="<?= escaparTexto($responsable['vNombreResponsable']) ?>"
-                                    data-tipo="<?= escaparTexto(
-                                in_array(($responsable['vTipoResponsable'] ?? ''), ['ESTUDIANTE','DOCENTE'], true)
-                                    ? $responsable['vTipoResponsable']
-                                    : 'OTRO'
-                            ) ?>"
-                                    data-identificador="<?= escaparTexto($responsable['vIdentificador'] ?: '') ?>"
+                                    data-tiene-cuenta="<?= $tieneCuenta ? '1' : '0' ?>"
+                                    data-acceso="<?= $accesoActivo ? '1' : '0' ?>"
+                                    data-usuario="<?= escaparTexto($responsable['vUsuario'] ?: '') ?>"
                                 >
                                     Modificar
                                 </button>
 
                                 <a
                                     class="boton boton-peligro"
-                                    data-confirmar="¿Eliminar al responsable <?= escaparTexto($responsable['vNombreResponsable']) ?>? Los artículos asociados quedarán sin responsable."
+                                    data-confirmar="¿Eliminar al responsable <?= escaparTexto($responsable['vNombreResponsable']) ?>? Sus artículos quedarán sin responsable y su acceso al sistema será desactivado."
                                     href="eliminar_responsable.php?id=<?= (int)$responsable['idResponsable'] ?>"
                                 >
                                     Eliminar
@@ -183,30 +181,76 @@ $responsables = $consulta->fetchAll();
                 >
             </div>
 
-            <div class="campo">
-                <label for="tipoResponsableAdministrar">Tipo de responsable</label>
-                <select id="tipoResponsableAdministrar">
-                    <option value="ESTUDIANTE">Estudiante</option>
-                    <option value="DOCENTE">Docente</option>
-                    <option value="OTRO">Otro</option>
-                </select>
+            <div class="campo campo-completo acceso-admin-opcion">
+                <label class="opcion-acceso-admin" for="accesoAdminResponsable">
+                    <input
+                        id="accesoAdminResponsable"
+                        type="checkbox"
+                    >
+                    <span class="opcion-acceso-admin-control" aria-hidden="true"></span>
+                    <span>
+                        <strong>Dar acceso al sistema como administrador</strong>
+                        <small>
+                            Actívalo solamente si esta persona debe poder iniciar sesión y administrar LabControl.
+                        </small>
+                    </span>
+                </label>
             </div>
 
-            <div class="campo" id="campoIdentificadorResponsableAdministrar">
-                <label for="identificadorResponsableAdministrar">
-                    Número de control / empleado <span class="texto-opcional">(opcional)</span>
-                </label>
-                <input
-                    id="identificadorResponsableAdministrar"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="8"
-                    pattern="[0-9]{1,8}"
-                    placeholder="Ej. 23123456"
-                >
-                <small>
-                    No es obligatorio. Si lo registras, queda asociado permanentemente con el nombre de la persona.
-                </small>
+            <div
+                id="camposCuentaResponsable"
+                class="campo-completo bloque-cuenta-responsable"
+                hidden
+            >
+                <div class="formulario-grid">
+                    <div class="campo">
+                        <label for="usuarioResponsableAdministrar">Usuario</label>
+                        <input
+                            id="usuarioResponsableAdministrar"
+                            type="text"
+                            maxlength="60"
+                            autocomplete="off"
+                            placeholder="Ej. jperez"
+                        >
+                        <small>Debe ser único. Puedes modificarlo posteriormente.</small>
+                    </div>
+
+                    <div class="campo">
+                        <label for="passwordResponsableAdministrar">
+                            Contraseña
+                            <span id="textoPasswordResponsable" class="texto-opcional"></span>
+                        </label>
+
+                        <div class="campo-contrasena">
+                            <input
+                                id="passwordResponsableAdministrar"
+                                type="password"
+                                maxlength="255"
+                                autocomplete="new-password"
+                                placeholder="Mínimo 8 caracteres"
+                            >
+                            <button
+                                type="button"
+                                class="mostrar-contrasena"
+                                id="mostrarPasswordResponsable"
+                            >
+                                Mostrar
+                            </button>
+                        </div>
+
+                        <small id="ayudaPasswordResponsable">
+                            La contraseña se guarda de forma segura y no puede mostrarse después.
+                        </small>
+                    </div>
+                </div>
+
+                <div id="avisoCuentaExistente" class="aviso-cuenta-responsable" hidden>
+                    <strong>Cuenta existente</strong>
+                    <span>
+                        Para restablecer una contraseña olvidada, escribe una nueva.
+                        Si dejas el campo vacío, se conserva la contraseña actual.
+                    </span>
+                </div>
             </div>
         </div>
 

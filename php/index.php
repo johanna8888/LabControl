@@ -81,6 +81,11 @@ $totalDanosAbiertos = (int)$conexion->query("
         <h3>Uso de equipos</h3>
         <p>Identifica qué equipos se utilizan con mayor frecuencia.</p>
     </a>
+
+    <a class="dashboard-acceso" href="<?= escaparTexto(construirUrl('php/modulos/reportes/index.php')) ?>">
+        <h3>Reportes</h3>
+        <p>Filtra y descarga el inventario con el formato RM-03.</p>
+    </a>
 </section>
 
 <?php require_once __DIR__ . '/includes/pie.php'; ?>

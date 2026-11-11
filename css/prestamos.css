@@ -1,0 +1,95 @@
+/**
+ * prestamos.css — LabControl
+ * Préstamos y devolución.
+ */
+
+/* =========================================================
+   FILTROS AVANZADOS DE INVENTARIO
+   ========================================================= */
+.filtros-inventario-avanzados {
+    display: grid;
+    grid-template-columns: 2fr repeat(4, minmax(150px, 1fr)) auto auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 28px;
+}
+
+.filtros-inventario-avanzados .campo {
+    min-width: 0;
+}
+
+/* =========================================================
+   DEVOLUCIÓN
+   ========================================================= */
+.devolucion-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+.devolucion-bloque {
+    padding: 22px;
+    border: 1px solid #d9e6f0;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.devolucion-bloque h3 {
+    margin: 0 0 8px;
+    color: #0b2d50;
+}
+
+.devolucion-bloque p {
+    margin: 0 0 18px;
+    color: #667b8e;
+}
+
+.opcion-dano-devolucion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid #c9dcea;
+    border-radius: 12px;
+    background: #f7fbfe;
+    cursor: pointer;
+    font-weight: 700;
+    color: #16324b;
+}
+
+.opcion-dano-devolucion input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-height: auto;
+    margin: 0;
+}
+
+.campos-dano-devolucion {
+    display: none;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.campos-dano-devolucion.visible {
+    display: grid;
+}
+
+.acciones-devolucion {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+@media (max-width: 1180px) {
+    .filtros-inventario-avanzados {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .filtros-inventario-avanzados {
+        grid-template-columns: 1fr;
+    }
+
+    .acciones-devolucion {

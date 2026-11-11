@@ -1,0 +1,516 @@
+/**
+ * popups.css — LabControl
+ * Ventanas emergentes y navegación popup.
+ */
+
+}
+
+.popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    padding: 28px;
+    background: rgba(7, 27, 51, .58);
+    backdrop-filter: blur(4px)
+}
+
+.popup-overlay.abierto {
+    display: grid;
+    place-items: center
+}
+
+.popup-contenido {
+    position: relative;
+    width: min(1100px, 96vw);
+    height: min(88vh, 850px);
+    overflow: hidden;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(7, 27, 51, .30)
+}
+
+.popup-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff
+}
+
+.popup-cerrar {
+    position: absolute;
+    top: 12px;
+    right: 13px;
+    z-index: 10;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: #0b2340;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer
+}
+
+.popup-cerrar:hover {
+    background: #174f7e
+}
+
+.foco-paginacion {
+    height: 1px;
+    scroll-margin-top: 95px;
+    outline: none
+}
+
+.acciones-navegacion {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px
+}
+
+@media(max-width:620px) {
+    .popup-overlay {
+        padding: 10px
+    }
+
+    .popup-contenido {
+        width: 100%;
+        height: 94vh;
+        border-radius: 12px
+    }
+
+    .acciones-navegacion .boton {
+        width: 100%
+    }
+}
+
+
+/* =========================================================
+   POPUP LIMPIO
+   ========================================================= */
+body.modo-popup .barra-superior,
+body.modo-popup .submenu-modulo {
+    display: none !important;
+}
+
+body.modo-popup .contenedor {
+    width: min(100% - 28px, 1180px);
+    margin: 18px auto 34px;
+}
+
+body.modo-popup .hero {
+    margin-top: 0;
+}
+
+.popup-acciones-superiores {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+}
+
+.boton-regresar-popup {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid #bfd5e6;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #123f68;
+    font-weight: 750;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(7, 27, 51, .05);
+}
+
+.boton-regresar-popup:hover {
+    background: #eef6fc;
+    color: #0b2d50;
+}
+
+/* =========================================================
+   BUSCADOR EN TIEMPO REAL SIN SUGERENCIAS
+   ========================================================= */
+.lista-sugerencias-inventario,
+.autocompletado-inventario .lista-sugerencias-inventario,
+.sugerencia-inventario,
+.sugerencia-tipo {
+    display: none !important;
+}
+
+.autocompletado-inventario {
+    position: static;
+}
+
+/* =========================================================
+   FOCO PAGINACIÓN
+   ========================================================= */
+.zona-resultados-inventario {
+    scroll-margin-top: 95px;
+}
+
+.foco-paginacion {
+    height: 1px;
+    scroll-margin-top: 95px;
+    outline: none;
+}
+
+.paginacion {
+    scroll-margin-top: 95px;
+}
+
+
+/* =========================================================
+   VENTANAS EMERGENTES - DISEÑO FINAL LIMPIO
+   ========================================================= */
+
+body.modo-popup {
+    background:
+        linear-gradient(180deg, #eef6fc 0%, #f8fbfe 100%);
+}
+
+/* Oculta toda navegación del sistema dentro de popups */
+body.modo-popup .barra-superior,
+body.modo-popup .submenu-modulo,
+body.modo-popup nav.menu-principal,
+body.modo-popup .marca {
+    display: none !important;
+}
+
+/* Contenedor más compacto dentro del popup */
+body.modo-popup .contenedor {
+    width: min(100% - 32px, 1060px);
+    margin: 18px auto 32px;
+    padding: 0;
+}
+
+/* Botón regresar fijo visualmente arriba del contenido */
+body.modo-popup .popup-acciones-superiores {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0 0 14px;
+}
+
+body.modo-popup .boton-regresar-popup {
+    min-height: 40px;
+    padding: 9px 15px;
+    border-radius: 10px;
+    border: 1px solid #c5d8e7;
+    background: #ffffff;
+    color: #123f68;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 5px 14px rgba(7, 27, 51, .06);
+}
+
+body.modo-popup .boton-regresar-popup:hover {
+    background: #eaf4fb;
+    border-color: #9fc5df;
+    color: #0b2d50;
+}
+
+/* Hero más compacto y limpio */
+body.modo-popup .hero {
+    margin: 0 0 18px;
+    padding: 24px 26px;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(7, 27, 51, .06);
+}
+
+body.modo-popup .hero h1 {
+    font-size: 2rem;
+    margin-bottom: 8px;
+}
+
+body.modo-popup .hero p {
+    max-width: 760px;
+}
+
+/* Secciones interiores */
+body.modo-popup .seccion {
+    margin-top: 16px;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(7, 27, 51, .05);
+}
+
+/* Fichas de inventario más ordenadas */
+body.modo-popup .ficha-articulo {
+    gap: 22px;
+}
+
+body.modo-popup .ficha-imagen {
+    border-radius: 14px;
+    padding: 14px;
+}
+
+body.modo-popup .ficha-datos,
+body.modo-popup .reporte-detalle-grid {
+    gap: 12px;
+}
+
+body.modo-popup .ficha-dato,
+body.modo-popup .reporte-detalle-card {
+    padding: 14px;
+    border-radius: 11px;
+    box-shadow: 0 4px 12px rgba(7, 27, 51, .035);
+}
+
+/* Formularios dentro de popup */
+body.modo-popup .formulario {
+    gap: 20px;
+}
+
+body.modo-popup .formulario-grid {
+    gap: 18px;
+}
+
+body.modo-popup input,
+body.modo-popup select,
+body.modo-popup textarea {
+    min-height: 44px;
+}
+
+body.modo-popup textarea {
+    min-height: 115px;
+}
+
+/* Elimina acciones redundantes inferiores en modo popup */
+body.modo-popup .acciones-navegacion {
+    display: none !important;
+}
+
+/* Ajusta ventana exterior */
+.popup-contenido {
+    width: min(1120px, 96vw);
+    height: min(90vh, 880px);
+    border-radius: 18px;
+    background: #f4f9fd;
+}
+
+.popup-cerrar {
+    top: 10px;
+    right: 10px;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+}
+
+/* Oculta cualquier navegación accidental dentro de iframe */
+body.modo-popup header,
+body.modo-popup .barra-contenido {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    body.modo-popup .contenedor {
+        width: min(100% - 18px, 1060px);
+    }
+
+    body.modo-popup .hero,
+    body.modo-popup .seccion {
+        padding: 18px;
+    }
+
+    body.modo-popup .hero h1 {
+        font-size: 1.6rem;
+    }
+}
+
+
+/* Seguridad visual adicional para ventanas emergentes */
+body.modo-popup .barra-superior,
+body.modo-popup header,
+body.modo-popup .barra-contenido,
+body.modo-popup .menu-principal,
+body.modo-popup .submenu-modulo,
+body.modo-popup .marca {
+    display: none !important;
+}
+
+/* =========================================================
+   POPUP - BARRA DE ACCIONES LIMPIA
+   ========================================================= */
+
+/* Reserva espacio superior dentro de la ventana para que la X no tape contenido. */
+.popup-contenido {
+    position: relative;
+    padding-top: 58px;
+    background: #f2f8fc;
+}
+
+.popup-iframe {
+    display: block;
+    width: 100%;
+    height: calc(100% - 58px);
+    border: 0;
+    background: #f2f8fc;
+}
+
+/* La X queda en su propia franja superior. */
+.popup-cerrar {
+    top: 10px;
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #0b2340;
+    color: #ffffff;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 6px 16px rgba(7, 27, 51, .18);
+}
+
+.popup-cerrar:hover {
+    background: #174f7e;
+    transform: translateY(-1px);
+}
+
+/* Botón único Regresar: mismo color y estilo que la X. */
+.barra-accion-regresar {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin: 0 0 14px;
+}
+
+.boton-regresar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #0b2340;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(7, 27, 51, .14);
+    transition: .16s ease;
+}
+
+.boton-regresar:hover {
+    background: #174f7e;
+    transform: translateY(-1px);
+}
+
+/* Solo las páginas dentro de popup muestran esta barra. */
+body:not(.modo-popup) .barra-accion-regresar {
+    display: none !important;
+}
+
+/* El popup no debe tener menús internos. */
+body.modo-popup .barra-superior,
+body.modo-popup .submenu-modulo,
+body.modo-popup .menu-principal,
+body.modo-popup .marca {
+    display: none !important;
+}
+
+body.modo-popup .contenedor {
+    margin-top: 14px;
+}
+
+@media (max-width: 620px) {
+    .popup-contenido {
+        padding-top: 54px;
+    }
+
+    .popup-iframe {
+        height: calc(100% - 54px);
+    }
+
+    .popup-cerrar {
+        top: 8px;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+    }
+}
+
+
+/* =========================================================
+   BARRA SUPERIOR DE VENTANA EMERGENTE
+   ========================================================= */
+.popup-contenido {
+    padding-top: 58px !important;
+    background: #f3f8fc;
+}
+
+.popup-iframe {
+    height: calc(100% - 58px) !important;
+}
+
+/* Regresar y cerrar comparten la misma franja superior */
+.popup-regresar,
+.popup-cerrar {
+    position: absolute;
+    top: 10px;
+    z-index: 20;
+    min-height: 38px;
+    border: 0;
+    border-radius: 10px;
+    background: #0b2340;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(7,27,51,.16);
+    transition: .16s ease;
+}
+
+.popup-regresar {
+    left: 14px;
+    padding: 8px 15px;
+}
+
+.popup-cerrar {
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    font-size: 20px;
+}
+
+.popup-regresar:hover,
+.popup-cerrar:hover {
+    background: #174f7e;
+    transform: translateY(-1px);
+}
+
+/* No debe existir un segundo Regresar dentro del iframe */
+body.modo-popup .barra-accion-regresar,
+
+
+/* =========================================================
+   CORRECCIÓN: OCULTAR POPUP GLOBAL CUANDO ESTÁ CERRADO
+   ========================================================= */
+
+#popupGlobal[aria-hidden="true"],
+.popup-global[aria-hidden="true"] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#popupGlobal[aria-hidden="false"],
+.popup-global[aria-hidden="false"] {
+    display: flex;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* Evita que el contenedor vacío reserve espacio al final de la página. */
+#popupGlobal,
+.popup-global {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+}

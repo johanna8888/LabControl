@@ -43,9 +43,6 @@ if ($idUnidad) {
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/completo.php')) ?>">Inventario completo</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/contable.php')) ?>">Inventario contable</a>
     <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
-    <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/responsables.php')) ?>">Responsables</a>
 </nav>
 <?php endif; ?>
 
@@ -379,30 +376,56 @@ if ($idUnidad) {
                 >
             </div>
 
-            <div class="campo">
-                <label for="tipoNuevoResponsable">Tipo de responsable</label>
-                <select id="tipoNuevoResponsable">
-                    <option value="ESTUDIANTE">Estudiante</option>
-                    <option value="DOCENTE">Docente</option>
-                    <option value="OTRO">Otro</option>
-                </select>
+            <div class="campo campo-completo acceso-admin-opcion">
+                <label class="opcion-acceso-admin" for="accesoAdminNuevoResponsable">
+                    <input id="accesoAdminNuevoResponsable" type="checkbox">
+                    <span class="opcion-acceso-admin-control" aria-hidden="true"></span>
+                    <span>
+                        <strong>Dar acceso al sistema como administrador</strong>
+                        <small>
+                            Si lo activas, esta persona también podrá iniciar sesión en LabControl.
+                        </small>
+                    </span>
+                </label>
             </div>
 
-            <div class="campo" id="campoIdentificadorResponsable">
-                <label for="identificadorNuevoResponsable">
-                    Número de control / empleado <span class="texto-opcional">(opcional)</span>
-                </label>
-                <input
-                    id="identificadorNuevoResponsable"
-                    type="text"
-                    maxlength="8"
-                    inputmode="numeric"
-                    pattern="[0-9]{1,8}"
-                    placeholder="Ej. 23123456"
-                >
-                <small>
-                    Puedes dejarlo vacío. Si lo capturas, se asociará con el nombre y no podrá utilizarse con otra persona.
-                </small>
+            <div
+                id="camposCuentaNuevoResponsable"
+                class="campo-completo bloque-cuenta-responsable"
+                hidden
+            >
+                <div class="formulario-grid">
+                    <div class="campo">
+                        <label for="usuarioNuevoResponsable">Usuario</label>
+                        <input
+                            id="usuarioNuevoResponsable"
+                            type="text"
+                            maxlength="60"
+                            autocomplete="off"
+                            placeholder="Ej. jperez"
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label for="passwordNuevoResponsable">Contraseña</label>
+                        <div class="campo-contrasena">
+                            <input
+                                id="passwordNuevoResponsable"
+                                type="password"
+                                maxlength="255"
+                                autocomplete="new-password"
+                                placeholder="Mínimo 8 caracteres"
+                            >
+                            <button
+                                type="button"
+                                class="mostrar-contrasena"
+                                id="mostrarPasswordNuevoResponsable"
+                            >
+                                Mostrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 

@@ -1,5 +1,9 @@
 <?php
 require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/funciones.php';
+require_once dirname(__DIR__, 2) . '/includes/autenticacion.php';
+exigirAutenticacion();
+require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/conexion.php';
 require_once dirname(__DIR__, 2) . '/includes/funciones.php';
 header('Content-Type: application/json; charset=utf-8');

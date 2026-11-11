@@ -1,0 +1,121 @@
+/**
+ * danos.css — LabControl
+ * Daños y reportes de daño.
+ */
+
+        justify-content: stretch;
+    }
+
+    .acciones-devolucion .boton {
+        width: 100%;
+    }
+}
+
+
+/* =========================================================
+   DAÑOS - LISTADO RESUMIDO Y FICHA DE DETALLE
+   ========================================================= */
+
+.tabla-danos-resumen table {
+    min-width: 760px;
+}
+
+.tabla-danos-resumen th:nth-child(1),
+.tabla-danos-resumen td:nth-child(1) {
+    width: 34%;
+}
+
+.tabla-danos-resumen th:nth-child(2),
+.tabla-danos-resumen td:nth-child(2) {
+    width: 20%;
+}
+
+.tabla-danos-resumen th:nth-child(3),
+.tabla-danos-resumen td:nth-child(3) {
+    width: 26%;
+}
+
+.tabla-danos-resumen th:nth-child(4),
+.tabla-danos-resumen td:nth-child(4) {
+    width: 20%;
+}
+
+.reporte-detalle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.reporte-detalle-card {
+    padding: 17px;
+    border: 1px solid #d9e6f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 5px 16px rgba(7, 27, 51, .04);
+}
+
+.reporte-detalle-card strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #57738b;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.reporte-detalle-amplio {
+    grid-column: 1 / -1;
+}
+
+.reporte-evidencia {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #d9e6f0;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.reporte-evidencia img {
+    display: block;
+    max-width: 520px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #d9e6f0;
+}
+
+.ancla-listado {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 900px) {
+    .reporte-detalle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    .reporte-detalle-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================================
+   ACCIONES DE REPORTES DE DAÑO
+   ========================================================= */
+.acciones-reporte {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+}
+
+@media (max-width: 620px) {
+    .acciones-reporte {
+        justify-content: stretch;
+    }
+
+    .acciones-reporte .boton {
+        width: 100%;
+    }

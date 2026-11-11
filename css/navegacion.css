@@ -1,0 +1,906 @@
+/**
+ * navegacion.css — LabControl
+ * Menú principal y perfil de usuario.
+ */
+
+    .opcion-acceso-admin {
+        padding: 14px;
+    }
+
+    .bloque-cuenta-responsable {
+        padding: 14px;
+    }
+}
+
+
+/* =========================================================
+   V13 - MENÚ PRINCIPAL REDISEÑADO
+   ========================================================= */
+
+.barra-superior {
+    overflow: visible;
+}
+
+.barra-contenido-redisenada {
+    position: relative;
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+}
+
+.barra-zona-marca,
+.barra-zona-usuario {
+    display: flex;
+    align-items: center;
+}
+
+.barra-zona-marca {
+    gap: 10px;
+}
+
+.barra-zona-navegacion {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+.barra-zona-navegacion .menu-principal {
+    justify-content: center;
+}
+
+.barra-zona-usuario {
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Selector de orientación */
+.selector-disposicion-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 10px;
+    background: rgba(255,255,255,.07);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.selector-disposicion-menu:hover {
+    background: rgba(255,255,255,.13);
+}
+
+.selector-disposicion-icono {
+    font-size: 17px;
+}
+
+/* Perfil */
+.perfil-usuario-menu {
+    position: relative;
+}
+
+.perfil-usuario-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 6px 9px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+}
+
+.perfil-usuario-boton:hover,
+.perfil-usuario-boton[aria-expanded="true"] {
+    background: rgba(255,255,255,.08);
+    border-color: rgba(255,255,255,.12);
+}
+
+.perfil-usuario-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 150px;
+}
+
+.perfil-usuario-texto strong {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .82rem;
+}
+
+.perfil-usuario-texto small {
+    margin-top: 1px;
+    color: rgba(255,255,255,.65);
+    font-size: .68rem;
+    text-transform: capitalize;
+}
+
+.perfil-usuario-flecha {
+    color: rgba(255,255,255,.62);
+    font-size: .75rem;
+}
+
+.perfil-usuario-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 200;
+    width: 260px;
+    padding: 12px;
+    border: 1px solid #d6e4ef;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 18px 45px rgba(7, 27, 51, .18);
+    color: var(--texto);
+}
+
+.perfil-usuario-panel[hidden] {
+    display: none !important;
+}
+
+.perfil-panel-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 5px 4px 13px;
+    border-bottom: 1px solid #e2edf4;
+}
+
+.perfil-panel-cabecera > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.perfil-panel-cabecera strong {
+    color: var(--azul-950);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perfil-panel-cabecera small {
+    margin-top: 2px;
+    color: var(--texto-suave);
+}
+
+.usuario-sesion-avatar-grande {
+    width: 42px;
+    height: 42px;
+    color: #fff;
+    background: var(--azul-800);
+}
+
+.perfil-panel-cerrar {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f2f7fb;
+    color: #143e61;
+    text-decoration: none;
+    font-weight: 800;
+}
+
+.perfil-panel-cerrar:hover {
+    background: #e3eef8;
+}
+
+/* El viejo bloque de usuario ya no se utiliza */
+.usuario-sesion-labcontrol {
+    display: none !important;
+}
+
+/* Botón hamburguesa: solo se utiliza en vertical */
+.boton-menu-lateral {
+    display: none;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 9px;
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    cursor: pointer;
+    font-size: 19px;
+}
+
+/* =========================================================
+   MODO VERTICAL
+   ========================================================= */
+
+body.menu-vertical-activo {
+    padding-left: 250px;
+    transition: padding-left .22s ease;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado {
+    padding-left: 76px;
+}
+
+body.menu-vertical-activo .barra-superior {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 250px;
+    height: 100vh;
+    overflow: visible;
+    transition: width .22s ease;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .barra-superior {
+    width: 76px;
+}
+
+body.menu-vertical-activo .barra-contenido-redisenada {
+    width: 100%;
+    height: 100%;
+    min-height: 100vh;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+}
+
+body.menu-vertical-activo .barra-zona-marca {
+    min-height: 44px;
+}
+
+body.menu-vertical-activo .boton-menu-lateral {
+    display: inline-flex;
+}
+
+body.menu-vertical-activo .marca {
+    white-space: nowrap;
+}
+
+body.menu-vertical-activo .barra-zona-navegacion {
+    flex: 1;
+    display: block;
+    overflow-y: auto;
+}
+
+body.menu-vertical-activo .menu-principal {
+    display: grid;
+    gap: 7px;
+}
+
+body.menu-vertical-activo .menu-principal > a,
+body.menu-vertical-activo .menu-desplegable > button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+body.menu-vertical-activo .barra-zona-usuario {
+    display: grid;
+    gap: 8px;
+}
+
+body.menu-vertical-activo .selector-disposicion-menu,
+body.menu-vertical-activo .perfil-usuario-boton {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+body.menu-vertical-activo .perfil-usuario-panel {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    width: 100%;
+}
+
+/* Vertical colapsado */
+body.menu-vertical-activo.menu-lateral-cerrado .marca,
+body.menu-vertical-activo.menu-lateral-cerrado .selector-disposicion-texto,
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-texto,
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-flecha {
+    display: none;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .barra-contenido-redisenada {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .barra-zona-marca,
+body.menu-vertical-activo.menu-lateral-cerrado .barra-zona-usuario {
+    justify-content: center;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .selector-disposicion-menu,
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-boton {
+    width: 44px;
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .menu-principal > a {
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: -9999px;
+    min-height: 42px;
+}
+
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-panel {
+    left: 58px;
+    bottom: 0;
+    width: 260px;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 980px) {
+    .barra-contenido-redisenada {
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+    }
+
+    .perfil-usuario-texto {
+        display: none;
+    }
+
+    .selector-disposicion-texto {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+    body.menu-vertical-activo,
+    body.menu-vertical-activo.menu-lateral-cerrado {
+        padding-left: 0;
+    }
+
+    body.menu-vertical-activo .barra-superior {
+        width: min(280px, 88vw);
+        box-shadow: 12px 0 28px rgba(7, 27, 51, .22);
+    }
+
+    body.menu-vertical-activo.menu-lateral-cerrado .barra-superior {
+        width: 70px;
+    }
+
+    .barra-contenido-redisenada {
+        width: min(var(--ancho), calc(100% - 18px));
+    }
+}
+
+
+/* =========================================================
+   V14 - NAVEGACIÓN PRINCIPAL MÁS DIRECTA Y PERFIL PROFESIONAL
+   ========================================================= */
+
+/* Menú principal más uniforme y con mejor aire */
+.barra-contenido-redisenada {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 18px;
+}
+
+.barra-zona-navegacion .menu-principal {
+    gap: 5px;
+    justify-content: center;
+}
+
+.menu-principal > a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 11px;
+    white-space: nowrap;
+    font-size: .9rem;
+}
+
+.menu-principal > a.activo {
+    background: linear-gradient(180deg, #176da6 0%, #105886 100%);
+    box-shadow: 0 6px 15px rgba(5, 29, 52, .22);
+}
+
+/* Perfil compacto en la esquina */
+.perfil-usuario-boton {
+    gap: 10px;
+    min-height: 48px;
+    padding: 5px 8px 5px 5px;
+    border-radius: 14px;
+}
+
+.usuario-sesion-avatar {
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: linear-gradient(145deg, #2e6f9d, #173e64);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+
+.perfil-usuario-texto strong {
+    font-size: .82rem;
+    line-height: 1.2;
+}
+
+.perfil-usuario-texto small {
+    margin-top: 3px;
+    color: #9fc1db;
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.perfil-usuario-flecha {
+    margin-left: 2px;
+}
+
+/* Panel de perfil */
+.perfil-usuario-panel {
+    width: 300px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #d2e1ec;
+    border-radius: 17px;
+    box-shadow: 0 22px 55px rgba(7, 27, 51, .22);
+}
+
+.perfil-panel-cabecera {
+    padding: 18px;
+    border-bottom: 1px solid #deebf3;
+    background: linear-gradient(180deg, #f8fbfe 0%, #f0f6fb 100%);
+}
+
+.perfil-avatar-profesional {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #155d91, #0a3359);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 900;
+    box-shadow: 0 8px 18px rgba(11, 61, 102, .20);
+}
+
+.perfil-panel-identidad {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.perfil-panel-identidad strong {
+    max-width: 100%;
+    overflow: hidden;
+    color: #0b2d50;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .95rem;
+}
+
+.perfil-rol-badge {
+    display: inline-flex;
+    padding: 4px 8px;
+    border: 1px solid #c5ddec;
+    border-radius: 999px;
+    background: #e8f3fb;
+    color: #0f5888;
+    font-size: .68rem;
+    font-weight: 900;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.perfil-panel-seccion {
+    padding: 16px 18px 18px;
+}
+
+.perfil-panel-etiqueta {
+    display: block;
+    margin-bottom: 10px;
+    color: #587188;
+    font-size: .7rem;
+    font-weight: 900;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+/* Selector horizontal/vertical profesional */
+.selector-orientacion-profesional {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border: 1px solid #ccdfec;
+    border-radius: 12px;
+    background: #edf4f9;
+}
+
+.orientacion-opcion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #456078;
+    cursor: pointer;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 800;
+    transition: .16s ease;
+}
+
+.orientacion-opcion:hover {
+    color: #0b3f68;
+}
+
+.orientacion-opcion.activo {
+    background: #fff;
+    color: #0d4d79;
+    box-shadow: 0 4px 10px rgba(7, 27, 51, .08);
+}
+
+/* Iconos hechos con CSS, sin emojis */
+.orientacion-icono {
+    position: relative;
+    display: inline-block;
+    width: 18px;
+    height: 15px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+}
+
+.orientacion-horizontal::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    left: 2px;
+    height: 1.5px;
+    background: currentColor;
+    box-shadow: 0 4px 0 currentColor;
+}
+
+.orientacion-vertical::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 5px;
+    width: 1.5px;
+    background: currentColor;
+    box-shadow: 5px 0 0 currentColor;
+}
+
+.perfil-panel-pie {
+    padding: 12px 18px 16px;
+    border-top: 1px solid #e1ebf2;
+    background: #fbfdff;
+}
+
+.perfil-panel-cerrar {
+    gap: 8px;
+    margin: 0;
+    background: #eef5fa;
+    color: #244f6f;
+}
+
+.perfil-panel-cerrar:hover {
+    background: #deedf7;
+}
+
+/* Ya no existe el selector antiguo en la barra */
+.selector-disposicion-menu {
+    display: none !important;
+}
+
+/* Menú vertical: accesos directos legibles */
+body.menu-vertical-activo .menu-principal > a {
+    justify-content: flex-start;
+    padding-left: 13px;
+}
+
+body.menu-vertical-activo .perfil-usuario-panel {
+    width: 290px;
+}
+
+/* Submenú de inventario queda reservado solo a vistas de inventario */
+.submenu-modulo {
+    justify-content: flex-start;
+}
+
+/* Horizontal con muchos accesos: permitir ajuste limpio si hace falta */
+@media (max-width: 1250px) {
+    .barra-contenido-redisenada {
+        gap: 10px;
+    }
+
+    .menu-principal > a {
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: .82rem;
+    }
+
+    .perfil-usuario-texto {
+        display: none;
+    }
+}
+
+@media (max-width: 980px) {
+    .barra-contenido-redisenada {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .barra-zona-navegacion {
+        overflow-x: auto;
+        justify-content: flex-start;
+        scrollbar-width: thin;
+    }
+
+    .barra-zona-navegacion .menu-principal {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+    }
+}
+
+
+/* =========================================================
+   V15 - PERFIL VERTICAL A TODO EL ANCHO Y MENÚ HORIZONTAL
+   MÁS ESPACIADO
+   ========================================================= */
+
+/* El bloque del perfil debe ocupar todo el ancho útil del menú vertical */
+body.menu-vertical-activo .barra-zona-usuario {
+    width: 100%;
+    display: block;
+}
+
+body.menu-vertical-activo .perfil-usuario-menu {
+    width: 100%;
+}
+
+body.menu-vertical-activo .perfil-usuario-boton {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 13px;
+    background: rgba(255,255,255,.07);
+}
+
+body.menu-vertical-activo .perfil-usuario-boton:hover,
+body.menu-vertical-activo .perfil-usuario-boton[aria-expanded="true"] {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.18);
+}
+
+/* Ocultar cualquier botón antiguo de cerrar sesión fuera del desplegable */
+.boton-cerrar-sesion {
+    display: none !important;
+}
+
+/* Horizontal: más espacio y distribución */
+.barra-contenido-redisenada {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 26px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.barra-zona-navegacion {
+    justify-content: center;
+    min-width: 0;
+}
+
+.barra-zona-navegacion .menu-principal {
+    width: 100%;
+    justify-content: center;
+    gap: 9px;
+}
+
+.menu-principal > a {
+    min-height: 42px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: .88rem;
+    line-height: 1;
+}
+
+.menu-principal > a:hover {
+    background: rgba(255,255,255,.08);
+}
+
+.menu-principal > a.activo {
+    background: linear-gradient(180deg, #1a6ea8 0%, #105988 100%);
+    box-shadow: 0 7px 16px rgba(5, 29, 52, .22);
+}
+
+/* Perfil horizontal más compacto pero más limpio */
+.barra-zona-usuario {
+    min-width: max-content;
+}
+
+.perfil-usuario-boton {
+    padding-right: 10px;
+}
+
+/* Si el ancho baja, que el menú respire antes de apretarse demasiado */
+@media (max-width: 1320px) {
+    .barra-contenido-redisenada {
+        gap: 16px;
+    }
+
+    .barra-zona-navegacion .menu-principal {
+        gap: 6px;
+    }
+
+    .menu-principal > a {
+        padding-left: 10px;
+        padding-right: 10px;
+        font-size: .82rem;
+    }
+}
+
+@media (max-width: 1120px) {
+    .barra-zona-navegacion {
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding-bottom: 3px;
+    }
+
+    .barra-zona-navegacion .menu-principal {
+        width: max-content;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+    }
+
+    .menu-principal > a {
+        white-space: nowrap;
+    }
+}
+
+/* Vertical colapsado: perfil centrado */
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-boton {
+    width: 44px;
+    padding: 5px;
+    margin: 0 auto;
+    justify-content: center;
+}
+
+
+/* =========================================================
+   V16 - AJUSTE FINAL DE MENÚ HORIZONTAL
+   ========================================================= */
+
+/*
+ * La barra superior utiliza más ancho que el contenido normal
+ * de las páginas para que nueve accesos no queden amontonados.
+ */
+.barra-superior .barra-contenido-redisenada {
+    width: min(1500px, calc(100% - 32px));
+    min-height: 76px;
+    grid-template-columns: minmax(150px, .72fr) minmax(760px, 4.6fr) minmax(180px, .95fr);
+    gap: 20px;
+}
+
+.barra-zona-marca {
+    justify-self: start;
+}
+
+.barra-zona-navegacion {
+    width: 100%;
+    min-width: 0;
+    justify-content: stretch;
+}
+
+.barra-zona-navegacion .menu-principal {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, minmax(max-content, 1fr));
+    align-items: center;
+    gap: 6px;
+}
+
+.menu-principal > a {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: .82rem;
+}
+
+.barra-zona-usuario {
+    justify-self: end;
+}
+
+/*
+ * A tamaños intermedios se reduce de manera progresiva antes de
+ * recurrir al desplazamiento horizontal.
+ */
+@media (max-width: 1380px) {
+    .barra-superior .barra-contenido-redisenada {
+        width: min(1360px, calc(100% - 24px));
+        grid-template-columns: 125px minmax(700px, 1fr) auto;
+        gap: 12px;
+    }
+
+    .barra-zona-navegacion .menu-principal {
+        gap: 4px;
+    }
+
+    .menu-principal > a {
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: .77rem;
+    }
+}
+
+@media (max-width: 1180px) {
+    .barra-superior .barra-contenido-redisenada {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .barra-zona-navegacion {
+        overflow-x: auto;
+        padding: 4px 0;
+        scrollbar-width: thin;
+    }
+
+    .barra-zona-navegacion .menu-principal {
+        width: max-content;
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .menu-principal > a {
+        width: auto;
+        padding: 9px 11px;
+        font-size: .8rem;
+    }
+}
+
+/* En modo vertical se conserva su comportamiento lateral. */
+body.menu-vertical-activo .barra-superior .barra-contenido-redisenada {
+    width: 100%;
+    min-height: 100vh;
+    grid-template-columns: none;
+}
+
+body.menu-vertical-activo .barra-zona-navegacion .menu-principal {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+}
+
+body.menu-vertical-activo .menu-principal > a {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 10px 13px;
+    font-size: .86rem;
+}

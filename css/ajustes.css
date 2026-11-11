@@ -1,0 +1,217 @@
+/**
+ * ajustes.css — LabControl
+ * Contraste y ajustes de responsables.
+ */
+
+/* =========================================================
+   AJUSTE VISUAL: MÁS CONTRASTE EN APARTADOS Y PESTAÑAS
+   Mantiene la armonía general, pero hace más visibles
+   los botones y submódulos claros en todo el sistema.
+   ========================================================= */
+
+:root {
+    --panel-claro-contraste: #e3eef8;
+    --panel-claro-hover: #d3e5f5;
+    --panel-claro-borde: #b9d1e4;
+    --panel-claro-texto: #0d3d66;
+}
+
+/* Contenedores superiores de submódulos */
+.submenu-modulo {
+    background: linear-gradient(180deg, #ffffff 0%, #f4f9fd 100%);
+    border: 1px solid #c7dcec;
+    box-shadow: 0 10px 24px rgba(7, 27, 51, .07);
+}
+
+/* Botones internos del módulo: inventario, ubicaciones, responsables, etc. */
+.submenu-modulo a {
+    background: var(--panel-claro-contraste);
+    color: var(--panel-claro-texto);
+    border: 1px solid var(--panel-claro-borde);
+    box-shadow: 0 3px 8px rgba(11, 45, 80, .06);
+    transition: background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.submenu-modulo a:hover {
+    background: var(--panel-claro-hover);
+    color: var(--azul-950);
+    border-color: #96bbd8;
+    box-shadow: 0 6px 14px rgba(11, 45, 80, .10);
+    transform: translateY(-1px);
+}
+
+.submenu-modulo a.activo {
+    background: linear-gradient(180deg, #1c6aa0 0%, #0f4f80 100%);
+    color: #ffffff;
+    border-color: #0b3c68;
+    box-shadow: 0 8px 18px rgba(15, 79, 128, .22);
+}
+
+/* Botones secundarios en todo el sistema */
+.boton-secundario {
+    background: var(--panel-claro-contraste);
+    color: var(--panel-claro-texto);
+    border: 1px solid var(--panel-claro-borde);
+    box-shadow: 0 3px 8px rgba(11, 45, 80, .05);
+}
+
+.boton-secundario:hover {
+    background: var(--panel-claro-hover);
+    color: var(--azul-950);
+    border-color: #96bbd8;
+}
+
+/* Selectores, cajas y controles claros con un poco más de presencia */
+input,
+select,
+textarea {
+    border-color: #b9d1e4;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #2d82ba;
+    box-shadow: 0 0 0 4px rgba(45, 130, 186, .12);
+}
+
+/* Paginación y botones pequeños secundarios */
+.paginacion a,
+.paginacion span {
+    border-color: #c1d6e7;
+}
+
+.paginacion a:hover {
+    background: #eef6fc;
+    color: #0b2d50;
+}
+
+/* Mejor contraste en tarjetas suaves */
+.estadistica,
+.tarjeta-modulo,
+.seccion,
+.tabla-responsive,
+.panel,
+.tarjeta {
+    border-color: #d0e0eb;
+}
+
+/* Botón de regresar popup también un poco más visible */
+.boton-regresar-popup {
+    background: #edf6fd;
+    border-color: #b8d2e6;
+    color: #0d3d66;
+}
+
+.boton-regresar-popup:hover {
+    background: #dbeefb;
+    color: #0b2d50;
+}
+
+
+/* =========================================================
+   RESPONSABLES - ACCESO ADMINISTRATIVO OPCIONAL
+   ========================================================= */
+
+.acceso-admin-opcion {
+    margin-top: 2px;
+}
+
+.opcion-acceso-admin {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 16px;
+    border: 1px solid #c7dceb;
+    border-radius: 14px;
+    background: #f7fbfe;
+    cursor: pointer;
+}
+
+.opcion-acceso-admin input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.opcion-acceso-admin-control {
+    position: relative;
+    width: 46px;
+    height: 25px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+    border-radius: 999px;
+    background: #b8cad8;
+    transition: .18s ease;
+}
+
+.opcion-acceso-admin-control::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 5px rgba(7, 27, 51, .20);
+    transition: .18s ease;
+}
+
+.opcion-acceso-admin input:checked + .opcion-acceso-admin-control {
+    background: var(--azul-700);
+}
+
+.opcion-acceso-admin input:checked + .opcion-acceso-admin-control::after {
+    transform: translateX(21px);
+}
+
+.opcion-acceso-admin strong,
+.opcion-acceso-admin small {
+    display: block;
+}
+
+.opcion-acceso-admin strong {
+    color: var(--azul-950);
+}
+
+.opcion-acceso-admin small {
+    margin-top: 4px;
+    color: var(--texto-suave);
+    line-height: 1.4;
+}
+
+.bloque-cuenta-responsable {
+    padding: 17px;
+    border: 1px solid #c7dceb;
+    border-radius: 14px;
+    background: #f8fbfd;
+}
+
+.bloque-cuenta-responsable[hidden] {
+    display: none !important;
+}
+
+.bloque-cuenta-responsable > .formulario-grid {
+    gap: 16px;
+}
+
+.aviso-cuenta-responsable {
+    display: grid;
+    gap: 3px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #e8f3fb;
+    color: #315a78;
+}
+
+.aviso-cuenta-responsable[hidden] {
+    display: none !important;
+}
+
+.aviso-cuenta-responsable strong {
+    color: #0b3d66;
+}
+
+@media (max-width: 700px) {

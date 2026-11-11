@@ -1,0 +1,422 @@
+/**
+ * popup.js — LabControl
+ * Ventanas emergentes, mensajes y navegación contextual.
+ */
+
+/**
+ * Abre el popup global cargando la URL dada (agrega popup=1 automáticamente).
+ */
+function abrirPopup(urlOriginal) {
+    const popup  = document.getElementById('popupGlobal');
+    const iframe = document.getElementById('popupIframe');
+
+    if (!popup || !iframe) return;
+
+    const url = new URL(urlOriginal, window.location.href);
+    url.searchParams.set('popup', '1');
+
+    iframe.src = url.toString();
+    popup.classList.add('abierto');
+    popup.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+}
+
+
+/**
+ * Cierra el popup global y limpia el iframe.
+ */
+function cerrarPopup() {
+    const popup  = document.getElementById('popupGlobal');
+    const iframe = document.getElementById('popupIframe');
+
+    if (!popup) return;
+
+    popup.classList.remove('abierto');
+    popup.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+
+    if (iframe) {
+        iframe.src = 'about:blank';
+    }
+}
+
+
+/**
+ * Regresa al contexto correcto:
+ * - Dentro de popup → cierra la ventana emergente.
+ * - Fuera de popup  → vuelve a la pantalla anterior.
+ */
+function regresar() {
+    if (window.parent !== window) {
+        window.parent.postMessage('cerrar-popup', '*');
+    } else {
+        history.back();
+    }
+}
+
+
+/**
+ * Registra los listeners de apertura de popup en un contenedor dado.
+ * Se llama tanto al inicio como después de actualizar filas por AJAX.
+ */
+function registrarListenersPopup(contenedor) {
+    const raiz = contenedor || document;
+
+    raiz.querySelectorAll('[data-popup-url]').forEach((elemento) => {
+        /* Evitar registrar el mismo listener dos veces. */
+        if (elemento.dataset.popupRegistrado) return;
+        elemento.dataset.popupRegistrado = '1';
+
+        elemento.addEventListener('click', (evento) => {
+            evento.preventDefault();
+            const url = elemento.dataset.popupUrl || elemento.getAttribute('href') || '';
+            if (url) abrirPopup(url);
+        });
+    });
+}
+
+
+/**
+ * Registra los listeners de apertura de popup en un contenedor dado.
+ * Se llama tanto al inicio como después de actualizar filas por AJAX.
+ */
+function registrarListenersPopup(contenedor) {
+    const raiz = contenedor || document;
+
+    raiz.querySelectorAll('[data-popup-url]').forEach((elemento) => {
+        /* Evitar registrar el mismo listener dos veces. */
+        if (elemento.dataset.popupRegistrado) return;
+        elemento.dataset.popupRegistrado = '1';
+
+        elemento.addEventListener('click', (evento) => {
+            evento.preventDefault();
+            const url = elemento.dataset.popupUrl || elemento.getAttribute('href') || '';
+            if (url) abrirPopup(url);
+        });
+    });
+}
+
+/* =========================================================
+   MODO POPUP — ocultar nav cuando se abre dentro de iframe
+   ========================================================= */
+
+function aplicarModoPopup() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('popup') === '1') {
+        document.body.classList.add('modo-popup');
+
+        /* Conservar popup=1 en todos los enlaces internos del iframe. */
+        document.querySelectorAll('a[href]').forEach((enlace) => {
+            const href = enlace.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+            try {
+                const url = new URL(href, window.location.href);
+                if (url.origin === window.location.origin) {
+                    url.searchParams.set('popup', '1');
+                    enlace.setAttribute('href', url.toString());
+                }
+            } catch (_) { /* enlace inválido, se ignora */ }
+        });
+    }
+}
+
+
+/**
+ * Registra los listeners de apertura de popup en un contenedor dado.
+ * Se llama tanto al inicio como después de actualizar filas por AJAX.
+ */
+function registrarListenersPopup(contenedor) {
+    const raiz = contenedor || document;
+
+    raiz.querySelectorAll('[data-popup-url]').forEach((elemento) => {
+        /* Evitar registrar el mismo listener dos veces. */
+        if (elemento.dataset.popupRegistrado) return;
+        elemento.dataset.popupRegistrado = '1';
+
+        elemento.addEventListener('click', (evento) => {
+            evento.preventDefault();
+            const url = elemento.dataset.popupUrl || elemento.getAttribute('href') || '';
+            if (url) abrirPopup(url);
+        });
+    });
+}
+
+/* =========================================================
+   MODO POPUP — ocultar nav cuando se abre dentro de iframe
+   ========================================================= */
+
+function aplicarModoPopup() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('popup') === '1') {
+        document.body.classList.add('modo-popup');
+
+        /* Conservar popup=1 en todos los enlaces internos del iframe. */
+        document.querySelectorAll('a[href]').forEach((enlace) => {
+            const href = enlace.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+            try {
+                const url = new URL(href, window.location.href);
+                if (url.origin === window.location.origin) {
+                    url.searchParams.set('popup', '1');
+                    enlace.setAttribute('href', url.toString());
+                }
+            } catch (_) { /* enlace inválido, se ignora */ }
+        });
+    }
+}
+
+/* =========================================================
+   MENSAJES ENTRE FRAMES
+   ========================================================= */
+
+function inicializarMensajesPopup() {
+    window.addEventListener('message', (evento) => {
+        const dato = evento.data;
+        if (dato === 'cerrar-popup') cerrarPopup();
+        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup(); window.location.reload(); }
+        if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
+            cerrarPopup();
+            if (window.Swal && dato.mensaje) {
+                Swal.fire({icon:'success', title:'Operación realizada', text:dato.mensaje, confirmButtonText:'Aceptar'})
+                    .then(() => window.location.reload());
+            } else {
+                window.location.reload();
+            }
+        }
+    });
+}
+
+
+/**
+ * Registra los listeners de apertura de popup en un contenedor dado.
+ * Se llama tanto al inicio como después de actualizar filas por AJAX.
+ */
+function registrarListenersPopup(contenedor) {
+    const raiz = contenedor || document;
+
+    raiz.querySelectorAll('[data-popup-url]').forEach((elemento) => {
+        /* Evitar registrar el mismo listener dos veces. */
+        if (elemento.dataset.popupRegistrado) return;
+        elemento.dataset.popupRegistrado = '1';
+
+        elemento.addEventListener('click', (evento) => {
+            evento.preventDefault();
+            const url = elemento.dataset.popupUrl || elemento.getAttribute('href') || '';
+            if (url) abrirPopup(url);
+        });
+    });
+}
+
+/* =========================================================
+   MODO POPUP — ocultar nav cuando se abre dentro de iframe
+   ========================================================= */
+
+function aplicarModoPopup() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('popup') === '1') {
+        document.body.classList.add('modo-popup');
+
+        /* Conservar popup=1 en todos los enlaces internos del iframe. */
+        document.querySelectorAll('a[href]').forEach((enlace) => {
+            const href = enlace.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+            try {
+                const url = new URL(href, window.location.href);
+                if (url.origin === window.location.origin) {
+                    url.searchParams.set('popup', '1');
+                    enlace.setAttribute('href', url.toString());
+                }
+            } catch (_) { /* enlace inválido, se ignora */ }
+        });
+    }
+}
+
+/* =========================================================
+   MENSAJES ENTRE FRAMES
+   ========================================================= */
+
+function inicializarMensajesPopup() {
+    window.addEventListener('message', (evento) => {
+        const dato = evento.data;
+        if (dato === 'cerrar-popup') cerrarPopup();
+        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup(); window.location.reload(); }
+        if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
+            cerrarPopup();
+            if (window.Swal && dato.mensaje) {
+                Swal.fire({icon:'success', title:'Operación realizada', text:dato.mensaje, confirmButtonText:'Aceptar'})
+                    .then(() => window.location.reload());
+            } else {
+                window.location.reload();
+            }
+        }
+    });
+}
+
+/* =========================================================
+   POPUP GLOBAL — cerrar con X, Escape y clic en overlay
+   ========================================================= */
+
+function inicializarPopupGlobal() {
+    const popup      = document.getElementById('popupGlobal');
+    const botonCerrar = document.getElementById('popupCerrar');
+
+    if (!popup) return;
+
+    botonCerrar?.addEventListener('click', cerrarPopup);
+
+    popup.addEventListener('click', (evento) => {
+        if (evento.target === popup) cerrarPopup();
+    });
+
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && popup.classList.contains('abierto')) {
+            cerrarPopup();
+        }
+    });
+}
+
+
+/**
+ * Registra los listeners de apertura de popup en un contenedor dado.
+ * Se llama tanto al inicio como después de actualizar filas por AJAX.
+ */
+function registrarListenersPopup(contenedor) {
+    const raiz = contenedor || document;
+
+    raiz.querySelectorAll('[data-popup-url]').forEach((elemento) => {
+        /* Evitar registrar el mismo listener dos veces. */
+        if (elemento.dataset.popupRegistrado) return;
+        elemento.dataset.popupRegistrado = '1';
+
+        elemento.addEventListener('click', (evento) => {
+            evento.preventDefault();
+            const url = elemento.dataset.popupUrl || elemento.getAttribute('href') || '';
+            if (url) abrirPopup(url);
+        });
+    });
+}
+
+/* =========================================================
+   MODO POPUP — ocultar nav cuando se abre dentro de iframe
+   ========================================================= */
+
+function aplicarModoPopup() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('popup') === '1') {
+        document.body.classList.add('modo-popup');
+
+        /* Conservar popup=1 en todos los enlaces internos del iframe. */
+        document.querySelectorAll('a[href]').forEach((enlace) => {
+            const href = enlace.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+            try {
+                const url = new URL(href, window.location.href);
+                if (url.origin === window.location.origin) {
+                    url.searchParams.set('popup', '1');
+                    enlace.setAttribute('href', url.toString());
+                }
+            } catch (_) { /* enlace inválido, se ignora */ }
+        });
+    }
+}
+
+/* =========================================================
+   MENSAJES ENTRE FRAMES
+   ========================================================= */
+
+function inicializarMensajesPopup() {
+    window.addEventListener('message', (evento) => {
+        const dato = evento.data;
+        if (dato === 'cerrar-popup') cerrarPopup();
+        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup(); window.location.reload(); }
+        if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
+            cerrarPopup();
+            if (window.Swal && dato.mensaje) {
+                Swal.fire({icon:'success', title:'Operación realizada', text:dato.mensaje, confirmButtonText:'Aceptar'})
+                    .then(() => window.location.reload());
+            } else {
+                window.location.reload();
+            }
+        }
+    });
+}
+
+/* =========================================================
+   POPUP GLOBAL — cerrar con X, Escape y clic en overlay
+   ========================================================= */
+
+function inicializarPopupGlobal() {
+    const popup      = document.getElementById('popupGlobal');
+    const botonCerrar = document.getElementById('popupCerrar');
+
+    if (!popup) return;
+
+    botonCerrar?.addEventListener('click', cerrarPopup);
+
+    popup.addEventListener('click', (evento) => {
+        if (evento.target === popup) cerrarPopup();
+    });
+
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && popup.classList.contains('abierto')) {
+            cerrarPopup();
+        }
+    });
+}
+
+
+
+/* =========================================================
+   SWEETALERT, UBICACIONES, MULTISELECCIÓN Y GALERÍA
+   ========================================================= */
+function inicializarMensajesSweetAlert() {
+    const mensaje = document.getElementById('mensajeSistema');
+    if (!mensaje) return;
+    const texto = mensaje.dataset.mensaje || mensaje.textContent.trim();
+    const esError = mensaje.dataset.tipo === 'error';
+    if (window.Swal) {
+        mensaje.style.display = 'none';
+
+        let titulo = esError ? 'No se pudo completar' : 'Operación realizada';
+
+        if (/número de inventario/i.test(texto) && /registrad|repet|único/i.test(texto)) {
+            titulo = 'Número de inventario duplicado';
+        } else if (/artículo.+agregado/i.test(texto)) {
+            titulo = 'Artículo agregado';
+        } else if (/artículo.+actualizado/i.test(texto)) {
+            titulo = 'Artículo actualizado';
+        } else if (/préstamo.+registrado/i.test(texto)) {
+            titulo = 'Préstamo registrado';
+        } else if (/devolución/i.test(texto)) {
+            titulo = 'Devolución registrada';
+        } else if (/daño.+registrado/i.test(texto)) {
+            titulo = 'Daño registrado';
+        } else if (/ubicación.+eliminada/i.test(texto)) {
+            titulo = 'Ubicación eliminada';
+        } else if (/estado.+actualizado/i.test(texto)) {
+            titulo = 'Estado actualizado';
+        }
+
+        Swal.fire({
+            icon: esError ? 'error' : 'success',
+            title: titulo,
+            text: texto,
+            confirmButtonText: 'Aceptar'
+        });
+    }
+}
+
+
+function inicializarBotonRegresarPopup() {
+    const popup=document.getElementById('popupGlobal'), iframe=document.getElementById('popupIframe'), boton=document.getElementById('popupRegresar');
+    if(!popup||!iframe||!boton) return;
+    boton.addEventListener('click',()=>{ try{ const ruta=iframe.contentWindow.location.pathname; if(ruta.includes('/editar.php')||ruta.includes('/formulario.php')){iframe.contentWindow.history.back();return;} }catch(_){ } cerrarPopup(); });
+}

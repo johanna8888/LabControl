@@ -1,5 +1,9 @@
 <?php
 require_once dirname(__DIR__, 2) . '/includes/config.php';
+require_once dirname(__DIR__, 2) . '/includes/funciones.php';
+require_once dirname(__DIR__, 2) . '/includes/autenticacion.php';
+exigirAutenticacion();
+require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/conexion.php';
 require_once dirname(__DIR__, 2) . '/includes/funciones.php';
 
@@ -36,6 +40,18 @@ try {
     $conexion->prepare("
         UPDATE tbl_unidades_inventario
         SET idResponsable = NULL
+        WHERE idResponsable = ?
+    ")->execute([$idResponsable]);
+
+    /*
+     * Si este responsable tenía una cuenta de acceso, se desactiva
+     * antes de eliminarlo del catálogo.
+     */
+    $conexion->prepare("
+        UPDATE tbl_usuarios
+        SET
+            bActivo = 0,
+            idResponsable = NULL
         WHERE idResponsable = ?
     ")->execute([$idResponsable]);
 

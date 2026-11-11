@@ -1,0 +1,204 @@
+/**
+ * reportes.css — LabControl
+ * Reportes y paginación.
+ */
+
+/* V17 - Tipo de responsable simplificado */
+#tipoResponsableAdministrar,
+#tipoNuevoResponsable {
+    width: 100%;
+}
+
+
+/* =========================================================
+   MÓDULO REPORTES - FORMATO RM-03
+   ========================================================= */
+.reportes-seccion .filtros-reportes {
+    margin-bottom: 20px;
+}
+
+.filtros-reportes .campo-busqueda-reporte {
+    min-width: min(320px, 100%);
+}
+
+.resumen-reportes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 4px 0 20px;
+}
+
+.resumen-reportes article {
+    padding: 15px 17px;
+    border: 1px solid #d7e5ef;
+    border-radius: 12px;
+    background: #f8fbfd;
+}
+
+.resumen-reportes span,
+.resumen-reportes small {
+    display: block;
+    color: var(--texto-suave);
+}
+
+.resumen-reportes span {
+    margin-bottom: 5px;
+    font-size: .76rem;
+    font-weight: 900;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.resumen-reportes strong {
+    display: block;
+    margin-bottom: 2px;
+    color: #0b2340;
+    font-size: 1.55rem;
+}
+
+.barra-exportacion-reportes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0 0 24px;
+    padding: 18px;
+    border: 1px solid #d7e5ef;
+    border-radius: 14px;
+    background: #f8fbfd;
+}
+
+.barra-exportacion-reportes h3,
+.cabecera-vista-previa-reporte h3 {
+    margin: 0 0 4px;
+}
+
+.barra-exportacion-reportes p,
+.cabecera-vista-previa-reporte p {
+    margin: 0;
+    color: var(--texto-suave);
+}
+
+.acciones-exportacion-reportes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    flex: 0 0 auto;
+}
+
+.boton-deshabilitado {
+    opacity: .5;
+    pointer-events: none;
+}
+
+.cabecera-vista-previa-reporte {
+    margin-bottom: 12px;
+}
+
+.tabla-reporte-rm03 table {
+    min-width: 1180px;
+}
+
+.tabla-reporte-rm03 th,
+.tabla-reporte-rm03 td {
+    vertical-align: top;
+}
+
+.tabla-reporte-rm03 td:last-child {
+    min-width: 220px;
+    white-space: normal;
+}
+
+@media (max-width: 760px) {
+    .resumen-reportes {
+        grid-template-columns: 1fr;
+    }
+
+    .barra-exportacion-reportes {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .acciones-exportacion-reportes,
+    .acciones-exportacion-reportes .boton {
+        width: 100%;
+    }
+
+    .acciones-exportacion-reportes .boton {
+        justify-content: center;
+    }
+}
+
+
+/* =========================================================
+   REPORTES - PAGINACIÓN DE VISTA PREVIA
+   ========================================================= */
+
+#vista-previa-reportes {
+    scroll-margin-top: 90px;
+}
+
+.paginacion-reportes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.paginacion-numeros {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.paginacion-enlace {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 7px 11px;
+    border: 1px solid #d6e4ef;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0b2a4a;
+    text-decoration: none;
+    font-weight: 700;
+    transition: .15s ease;
+}
+
+a.paginacion-enlace:hover {
+    border-color: #9fc5df;
+    background: #eef7fc;
+}
+
+.paginacion-enlace.activo {
+    border-color: #0b5b91;
+    background: #0b5b91;
+    color: #ffffff;
+}
+
+.paginacion-enlace.deshabilitado {
+    opacity: .45;
+    cursor: default;
+}
+
+.paginacion-separador {
+    color: #6b8297;
+}
+
+@media (max-width: 700px) {
+    .paginacion-reportes {
+        gap: 8px;
+    }
+
+    .paginacion-numeros {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+

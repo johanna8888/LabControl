@@ -1,0 +1,350 @@
+/**
+ * inicio-inventario.css — LabControl
+ * Inicio y componentes principales de inventario.
+ */
+
+/* =========================================================
+   MEJORAS VISUALES DEL INICIO Y FICHA DE ARTÍCULO
+   ========================================================= */
+
+.dashboard-bienvenida {
+    position: relative;
+    overflow: hidden;
+    padding: 38px 40px;
+}
+
+.dashboard-bienvenida::after {
+    content: "";
+    position: absolute;
+    right: -70px;
+    top: -90px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: rgba(67, 137, 187, .10);
+}
+
+.dashboard-bienvenida h1,
+.dashboard-bienvenida p {
+    position: relative;
+    z-index: 1;
+}
+
+.dashboard-grid {
+    margin-top: 6px;
+}
+
+.dashboard-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 125px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.dashboard-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: #1c5f91;
+}
+
+.dashboard-card .numero {
+    font-size: 2.25rem;
+    margin-bottom: 8px;
+}
+
+.dashboard-accesos {
+    margin-top: 10px;
+}
+
+.dashboard-acceso {
+    min-height: 145px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.dashboard-acceso h3 {
+    font-size: 1.15rem;
+    margin-bottom: 10px;
+}
+
+/* Ficha de artículo */
+.ficha-articulo {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 30px;
+    align-items: start;
+}
+
+.ficha-imagen {
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid #d8e6f0;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(7, 27, 51, .06);
+}
+
+.ficha-imagen .imagen-articulo {
+    max-width: none;
+    width: 100%;
+}
+
+.ficha-contenido {
+    display: grid;
+    gap: 22px;
+}
+
+.ficha-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ficha-datos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.ficha-dato {
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid #d8e6f0;
+    border-radius: 12px;
+    box-shadow: 0 5px 16px rgba(7, 27, 51, .04);
+}
+
+.ficha-dato strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #56728a;
+}
+
+.ficha-observaciones {
+    grid-column: 1 / -1;
+}
+
+.ficha-acciones {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .ficha-articulo {
+        grid-template-columns: 1fr;
+    }
+
+    .ficha-imagen {
+        max-width: 420px;
+    }
+
+    .ficha-datos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    .dashboard-bienvenida {
+        padding: 28px 24px;
+    }
+
+    .ficha-datos {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ===== Búsqueda instantánea de equipos ===== */
+.buscador-select {
+    display: grid;
+    gap: 10px;
+}
+
+.lista-resultados-equipo {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid #cbddea;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.opcion-equipo {
+    display: block;
+    width: 100%;
+    padding: 11px 13px;
+    border: 0;
+    border-bottom: 1px solid #edf3f7;
+    background: #fff;
+    color: #16324b;
+    text-align: left;
+    cursor: pointer;
+}
+
+.opcion-equipo:hover,
+.opcion-equipo.seleccionada {
+    background: #eaf4fb;
+    color: #0b3c68;
+}
+
+/* ===== Inventario completo ===== */
+.inventario-completo-filtros {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 26px;
+}
+
+.inventario-completo-tabla table {
+    min-width: 1250px;
+}
+
+.estado-prestamo-si {
+    color: #17603a;
+    background: #eaf7ef;
+}
+
+.estado-prestamo-no {
+    color: #9f2d24;
+    background: #fff0ee;
+}
+
+@media (max-width:850px) {
+    .inventario-completo-filtros {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Buscador desplegable de equipos */
+.buscador-select {
+    position: relative;
+    display: grid;
+    gap: 8px
+}
+
+.lista-resultados-equipo {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 40;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #bfd5e6;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(7, 27, 51, .14)
+}
+
+.buscador-select.abierto .lista-resultados-equipo {
+    display: block
+}
+
+.opcion-equipo {
+    display: block;
+    width: 100%;
+    padding: 11px 13px;
+    border: 0;
+    border-bottom: 1px solid #edf3f7;
+    background: #fff;
+    color: #16324b;
+    text-align: left;
+    cursor: pointer
+}
+
+.opcion-equipo:hover,
+.opcion-equipo.seleccionada {
+    background: #e8f3fb;
+    color: #0b3c68
+}
+
+.mensaje-sin-resultados {
+    padding: 12px 14px;
+    color: #6a7f92
+}
+
+/* Buscador general de inventario */
+.buscador-inventario-general {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 26px
+}
+
+.inventario-completo-simple table {
+    min-width: 760px
+}
+
+@media(max-width:700px) {
+    .buscador-inventario-general {
+        grid-template-columns: 1fr
+    }
+}
+
+
+/* Autocompletado del buscador general de inventario */
+.autocompletado-inventario {
+    position: relative;
+}
+
+.lista-sugerencias-inventario {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #bfd5e6;
+    border-radius: 10px;
+    box-shadow: 0 14px 30px rgba(7, 27, 51, .14);
+}
+
+.autocompletado-inventario.abierto .lista-sugerencias-inventario {
+    display: block;
+}
+
+.sugerencia-inventario {
+    display: block;
+    width: 100%;
+    padding: 11px 13px;
+    border: 0;
+    border-bottom: 1px solid #edf3f7;
+    background: #ffffff;
+    color: #16324b;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sugerencia-inventario:last-child {
+    border-bottom: 0;
+}
+
+.sugerencia-inventario:hover,
+.sugerencia-inventario.activa {
+    background: #e8f3fb;
+    color: #0b3c68;
+}
+
+.sugerencia-tipo {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #6c8193;
+}
+
+

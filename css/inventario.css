@@ -1,0 +1,603 @@
+/**
+ * inventario.css — LabControl
+ * Inventario, ubicaciones, responsables y formularios.
+ */
+
+body.modo-popup .boton-regresar,
+body.modo-popup .boton-regresar-popup {
+    display: none !important;
+}
+
+
+/* =========================================================
+   FILTROS DE INVENTARIO - DISEÑO SIMPLIFICADO
+   ========================================================= */
+
+/* Buscador simple para inventario contable/no contable */
+.buscador-inventario-general {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 26px;
+}
+
+.buscador-inventario-general .campo {
+    min-width: 0;
+}
+
+.buscador-inventario-general input[type="search"] {
+    min-height: 48px;
+    padding-left: 16px;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.buscador-inventario-general > .boton {
+    min-width: 110px;
+    min-height: 48px;
+}
+
+/* Inventario completo: búsqueda + filtros en una distribución más limpia */
+.filtros-inventario-avanzados {
+    display: grid;
+    grid-template-columns: minmax(280px, 2fr) repeat(4, minmax(150px, 1fr)) auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 28px;
+}
+
+.filtros-inventario-avanzados input,
+.filtros-inventario-avanzados select {
+    min-height: 48px;
+    border-radius: 11px;
+}
+
+.filtros-inventario-avanzados > .boton {
+    min-width: 105px;
+    min-height: 48px;
+}
+
+/* Submenú con el orden principal más claro */
+.submenu-modulo {
+    gap: 10px;
+}
+
+.submenu-modulo a:first-child {
+    background: #dceefb;
+    color: #0b3c68;
+}
+
+@media (max-width: 1180px) {
+    .filtros-inventario-avanzados {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .buscador-inventario-general,
+    .filtros-inventario-avanzados {
+        grid-template-columns: 1fr;
+    }
+
+    .buscador-inventario-general > .boton,
+    .filtros-inventario-avanzados > .boton {
+        width: 100%;
+    }
+}
+
+
+/* =========================================================
+   FOCO SIMPLE DE PAGINACIÓN DEL INVENTARIO
+   ========================================================= */
+#foco-inventario {
+    height: 1px;
+    scroll-margin-top: 90px;
+    outline: none;
+}
+
+
+/* ===== Navegación activa y filtros ===== */
+.menu-principal a.activo, .submenu-modulo a.activo { background:#0f4f80; color:#fff; box-shadow:0 5px 14px rgba(15,79,128,.22); }
+.submenu-modulo a { border:1px solid transparent; }
+.submenu-modulo a.activo { border-color:#0b3c68; }
+
+/* ===== Galería de artículo ===== */
+.boton-imagen-principal{border:0;background:transparent;padding:0;width:100%;cursor:zoom-in}.boton-imagen-principal img{display:block;width:100%}
+.galeria-miniaturas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.galeria-miniaturas button{border:2px solid #d7e5ef;border-radius:8px;padding:2px;background:#fff;cursor:pointer}.galeria-miniaturas img{width:100%;height:58px;object-fit:cover;border-radius:6px}
+.galeria-modal{position:fixed;inset:0;background:rgba(3,17,31,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:55px}.galeria-modal.abierto{display:flex}.galeria-modal>img{max-width:min(1100px,88vw);max-height:82vh;object-fit:contain;border-radius:12px}.galeria-cerrar,.galeria-anterior,.galeria-siguiente{position:absolute;border:0;background:#0b2340;color:#fff;border-radius:10px;cursor:pointer;font-size:26px;z-index:2}.galeria-cerrar{right:22px;top:18px;width:44px;height:44px}.galeria-anterior{left:22px;top:50%;width:48px;height:54px}.galeria-siguiente{right:22px;top:50%;width:48px;height:54px}.galeria-contador{position:absolute;bottom:18px;color:#fff;background:#0b2340;padding:7px 12px;border-radius:10px}.miniaturas-edicion{display:flex;flex-wrap:wrap;gap:12px}.miniatura-eliminar{width:130px;padding:8px;border:1px solid #d7e5ef;border-radius:10px}.miniatura-eliminar img{width:100%;height:90px;object-fit:cover;border-radius:7px}.miniatura-eliminar span{display:block;margin-top:7px;font-size:.85rem}
+
+/* ===== Modal ubicación ===== */
+.modal-interno{position:fixed;inset:0;background:rgba(7,27,51,.55);z-index:9000;display:none;align-items:center;justify-content:center;padding:20px}.modal-interno.abierto{display:flex}.modal-interno-contenido{position:relative;width:min(500px,95vw);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.modal-interno-cerrar{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:9px;background:#0b2340;color:#fff;font-size:21px;cursor:pointer}.texto-ayuda{min-height:22px;margin-top:8px;color:#a33}
+
+/* ===== Multi selección ===== */
+.equipos-seleccionados{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip-equipo{display:inline-flex;align-items:center;gap:8px;background:#e6f2fb;border:1px solid #b9d8ed;color:#0b3c68;padding:7px 10px;border-radius:999px;font-size:.88rem}.chip-equipo button{border:0;background:#0b2340;color:#fff;border-radius:50%;width:21px;height:21px;cursor:pointer}.opcion-equipo.seleccionada{background:#d9f1e4;font-weight:700}
+
+/* ===== Estado contextual ===== */
+.estado-contextual{margin-top:18px;padding:16px;border:1px solid #d9e6ef;border-radius:13px;background:#f8fbfd}.estado-contextual h3{margin:0 0 10px}.estado-contextual-item{display:flex;flex-direction:column;gap:4px;padding:11px 13px;border-radius:10px;margin-top:8px}.estado-danado{background:#fff0f0;border-left:4px solid #b93434}.estado-prestado{background:#fff8df;border-left:4px solid #d49d1c}
+
+.filtros-danos{display:grid;grid-template-columns:minmax(260px,2fr) minmax(190px,1fr) auto;gap:12px;align-items:end;margin-bottom:18px}
+@media(max-width:700px){.filtros-danos{grid-template-columns:1fr}.galeria-modal{padding:20px}.galeria-anterior{left:6px}.galeria-siguiente{right:6px}}
+
+
+/* =========================================================
+   V11 - EDICIÓN DE IMÁGENES Y UBICACIONES
+   ========================================================= */
+
+.cargador-imagenes-articulo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px dashed #b8cfe0;
+    border-radius: 14px;
+    background: #f8fbfd;
+}
+
+.cargador-imagenes-articulo input[type="file"] {
+    max-width: 340px;
+}
+
+.cargador-imagenes-articulo small {
+    display: block;
+    margin-top: 4px;
+    color: var(--texto-suave);
+}
+
+.encabezado-imagenes-edicion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.encabezado-imagenes-edicion label {
+    margin: 0;
+}
+
+.encabezado-imagenes-edicion small {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #eaf3f9;
+    color: #0b3c68;
+    font-weight: 800;
+}
+
+.miniaturas-edicion {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 14px;
+}
+
+.tarjeta-imagen-edicion {
+    position: relative;
+    min-height: 118px;
+    padding: 7px;
+    border: 1px solid #d7e5ef;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.boton-vista-imagen-edicion {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+}
+
+.boton-vista-imagen-edicion img {
+    display: block;
+    width: 100%;
+    height: 105px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.quitar-imagen-edicion {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 29px;
+    height: 29px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #9f2f2f;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,.2);
+    z-index: 2;
+}
+
+.quitar-imagen-edicion:hover {
+    background: #7e1f1f;
+    transform: scale(1.05);
+}
+
+.etiqueta-imagen-nueva {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: #0b2340;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.texto-ayuda-imagenes {
+    margin: 10px 0 0;
+    color: var(--texto-suave);
+}
+
+/* Modal Nueva ubicación */
+.modal-ubicacion-contenido {
+    width: min(560px, 94vw);
+    padding: 0;
+    overflow: hidden;
+}
+
+.modal-ubicacion-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 22px 24px 17px;
+    border-bottom: 1px solid #dce8f0;
+    background: #f4f9fc;
+}
+
+.modal-ubicacion-cabecera > div {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.modal-ubicacion-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #0b2340;
+    color: #fff;
+    font-size: 22px;
+}
+
+.modal-etiqueta {
+    margin: 0 0 3px;
+    color: #66809a;
+    font-size: .75rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.modal-ubicacion-cabecera h3 {
+    margin: 0;
+    color: #0b2340;
+}
+
+.modal-ubicacion-cabecera .modal-interno-cerrar {
+    position: static;
+    flex: 0 0 auto;
+}
+
+.modal-ubicacion-descripcion,
+.modal-ubicacion-contenido > .campo,
+.mensaje-modal-ubicacion,
+.acciones-modal-ubicacion {
+    margin-left: 24px;
+    margin-right: 24px;
+}
+
+.modal-ubicacion-descripcion {
+    margin-top: 20px;
+    margin-bottom: 18px;
+    color: var(--texto-suave);
+    line-height: 1.55;
+}
+
+.mensaje-modal-ubicacion {
+    min-height: 22px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    font-weight: 700;
+}
+
+.mensaje-modal-ubicacion.error {
+    color: #9f2f2f;
+}
+
+.mensaje-modal-ubicacion.exito {
+    color: #167a46;
+}
+
+.acciones-modal-ubicacion {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 18px 0 24px;
+}
+
+/* Administración de ubicaciones */
+.cabecera-seccion-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.cabecera-seccion-inline h2 {
+    margin: 0 0 5px;
+}
+
+.cabecera-seccion-inline p {
+    margin: 0;
+    color: var(--texto-suave);
+}
+
+.tabla-vacia {
+    padding: 24px;
+    text-align: center;
+    color: var(--texto-suave);
+}
+
+.texto-suave {
+    color: var(--texto-suave);
+}
+
+/* Buscador de préstamo: no mostrar la lista si no se escribe. */
+.buscador-multiple .lista-resultados-equipo[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    .cargador-imagenes-articulo,
+    .cabecera-seccion-inline,
+    .acciones-modal-ubicacion {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .cargador-imagenes-articulo input[type="file"] {
+        max-width: none;
+        width: 100%;
+    }
+
+    .modal-ubicacion-descripcion,
+    .modal-ubicacion-contenido > .campo,
+    .mensaje-modal-ubicacion,
+    .acciones-modal-ubicacion {
+        margin-left: 18px;
+        margin-right: 18px;
+    }
+}
+
+
+/* =========================================================
+   V12 - CLARIDAD DE ESTADOS Y ADMINISTRACIÓN
+   ========================================================= */
+
+/* Se conserva solamente la etiqueta de sección y el título principal. */
+.hero > div > p:not(.hero-etiqueta) {
+    display: none;
+}
+
+.campo small {
+    display: block;
+    margin-top: 6px;
+    color: var(--texto-suave);
+    line-height: 1.4;
+}
+
+.estado-principal-articulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border: 1px solid #d7e5ef;
+    border-radius: 12px;
+    background: #f8fbfd;
+}
+
+.estado-principal-titulo {
+    color: #516b82;
+    font-size: .78rem;
+    font-weight: 900;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.acciones-tabla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gestor-estado-equipo {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid #d4e3ee;
+    border-radius: 14px;
+    background: #f7fbfe;
+}
+
+.gestor-estado-equipo h3 {
+    margin: 0 0 7px;
+}
+
+.gestor-estado-equipo p {
+    margin: 0 0 16px;
+    color: var(--texto-suave);
+    line-height: 1.5;
+}
+
+.formulario-estado-equipo {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+}
+
+.formulario-estado-equipo .campo {
+    flex: 1;
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .formulario-estado-equipo {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+
+/* =========================================================
+   V13 - REGISTRO CONTABLE POR LOTE
+   ========================================================= */
+.bloque-lote-contable {
+    padding: 20px;
+    border: 1px solid #cfe0ec;
+    border-radius: 14px;
+    background: #f7fbfe;
+}
+
+.encabezado-lote {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 22px;
+    margin-bottom: 14px;
+}
+
+.encabezado-lote h3 {
+    margin: 4px 0 6px;
+}
+
+.encabezado-lote p {
+    margin: 0;
+    color: var(--texto-suave);
+    line-height: 1.5;
+}
+
+.etiqueta-formulario {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #dceefb;
+    color: #0b3c68;
+    font-size: .74rem;
+    font-weight: 900;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.cantidad-lote {
+    width: min(180px, 100%);
+    flex: 0 0 auto;
+}
+
+.nota-lote {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eaf4fa;
+    color: #35566f;
+}
+
+.tabla-lote-identificadores input {
+    min-width: 150px;
+    width: 100%;
+}
+
+.seccion-unidades-contables {
+    margin-top: 18px;
+}
+
+@media (max-width: 760px) {
+    .encabezado-lote {
+        flex-direction: column;
+    }
+
+    .cantidad-lote {
+        width: 100%;
+    }
+}
+
+
+/* =========================================================
+   V14 - REGISTRO DE RESPONSABLES
+   ========================================================= */
+.formulario-responsable-modal {
+    padding: 0 24px;
+}
+
+.formulario-responsable-modal .campo {
+    margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+    .formulario-responsable-modal {
+        padding: 0 18px;
+    }
+}
+
+
+/* =========================================================
+   V15 - MÓDULO RESPONSABLES
+   ========================================================= */
+
+.formulario-responsable-modal {
+    padding: 0 24px;
+}
+
+.formulario-responsable-modal .campo-completo {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+    .formulario-responsable-modal {
+        padding: 0 18px;
+    }
+}
+
+
+/* =========================================================
+   V16 - CORRECCIONES DE FORMULARIOS Y ALERTAS
+   ========================================================= */
+
+/* El registro por lote debe desaparecer por completo en NO CONTABLE. */
+.bloque-lote-contable[hidden] {
+    display: none !important;
+}
+
+/* SweetAlert siempre por encima de ventanas internas y popups. */
+.swal2-container {
+    z-index: 9999999 !important;
+}
+
+.swal2-popup {
+    z-index: 10000000 !important;
+}
+
+.texto-opcional {
+    color: var(--texto-suave);
+    font-size: .82em;
+    font-weight: 600;
+}
+
+

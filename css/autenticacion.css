@@ -1,0 +1,216 @@
+/**
+ * autenticacion.css — LabControl
+ * Login y sesión.
+ */
+
+/* =========================================================
+   REPORTES - MANTENER POSICIÓN AL PAGINAR
+   ========================================================= */
+
+#foco-reportes {
+    scroll-margin-top: 90px;
+}
+
+.ancla-paginacion-reportes {
+    height: 1px;
+    margin-top: -1px;
+}
+
+
+/* =========================================================
+   LOGIN Y SESIÓN DE USUARIO
+   ========================================================= */
+
+.pagina-login {
+    min-height: 100vh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+        radial-gradient(circle at top left, rgba(37, 115, 163, .10), transparent 36%),
+        linear-gradient(180deg, #eef5f9 0%, #f7fafc 100%);
+}
+
+.login-contenedor {
+    width: min(100%, 460px);
+}
+
+.login-tarjeta {
+    padding: 32px;
+    border: 1px solid #d8e5ee;
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 24px 60px rgba(11, 35, 64, .12);
+}
+
+.login-marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.login-logo {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #0b2a4a;
+    color: #ffffff;
+    font-weight: 900;
+    letter-spacing: .04em;
+}
+
+.login-marca > div:last-child {
+    display: flex;
+    flex-direction: column;
+}
+
+.login-marca span {
+    color: #0b2a4a;
+    font-weight: 900;
+    letter-spacing: .04em;
+}
+
+.login-marca small {
+    margin-top: 2px;
+    color: #71869a;
+}
+
+.login-cabecera {
+    margin-bottom: 24px;
+}
+
+.login-cabecera h1 {
+    margin: 7px 0 8px;
+    color: #0b2a4a;
+}
+
+.login-cabecera > p:last-child {
+    margin: 0;
+    color: #667f95;
+    line-height: 1.5;
+}
+
+.login-formulario {
+    display: grid;
+    gap: 18px;
+}
+
+.login-formulario .campo {
+    margin: 0;
+}
+
+.campo-contrasena {
+    position: relative;
+}
+
+.campo-contrasena input {
+    padding-right: 86px;
+}
+
+.mostrar-contrasena {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: #0b5b91;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.login-boton {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+}
+
+.login-error {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border: 1px solid #efcaca;
+    border-radius: 12px;
+    background: #fff1f1;
+    color: #9e3030;
+    font-weight: 700;
+}
+
+.usuario-sesion-labcontrol {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 10px 24px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.usuario-sesion-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #ffffff;
+}
+
+.usuario-sesion-info > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.usuario-sesion-info strong {
+    font-size: .88rem;
+}
+
+.usuario-sesion-info small {
+    color: rgba(255,255,255,.68);
+    font-size: .72rem;
+}
+
+.usuario-sesion-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.14);
+    color: #ffffff;
+    font-weight: 900;
+}
+
+.boton-cerrar-sesion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 9px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: .78rem;
+    font-weight: 800;
+}
+
+.boton-cerrar-sesion:hover {
+    background: rgba(255,255,255,.10);
+}
+
+@media (max-width: 700px) {
+    .login-tarjeta {
+        padding: 24px 20px;
+    }
+
+    .usuario-sesion-labcontrol {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .boton-cerrar-sesion {
+        width: 100%;
+    }
+}
+
+
