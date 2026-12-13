@@ -70,7 +70,7 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   código ya suponía).
 - Submenús más simples: Inventario solo muestra sus tres listados; Ubicaciones
   solo "Ubicaciones registradas" e "Historial de movimientos"; Agregar artículo
-  ya no repite el submenú de Inventario.
+  y Responsables ya no repiten el submenú de Inventario.
 - "Ver contenido" ya no despliega las unidades (se consultan en Detalles) ni
   tiene el botón "Historial", y la ficha del artículo ya no tiene "Historial de
   ubicaciones". El historial se consulta en Ubicaciones → Historial de
