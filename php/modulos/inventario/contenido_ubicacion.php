@@ -30,14 +30,8 @@ $rutaCompleta = rutaUbicacion($ubicacion['vNombreUbicacion'], $ubicacion['vNombr
 
 $resumen = resumenContenidoUbicacion($conexion, $idUbicacion);
 $articulos = consultarArticulosDeUbicacion($conexion, $idUbicacion);
-$unidades = consultarUnidadesDeUbicacion($conexion, $idUbicacion);
 $dependientes = $esPrincipal ? consultarDependientesUbicacion($conexion, $idUbicacion) : [];
 $resumenTotal = $dependientes ? resumenContenidoUbicacion($conexion, $idUbicacion, true) : null;
-
-$unidadesPorArticulo = [];
-foreach ($unidades as $unidad) {
-    $unidadesPorArticulo[(int)$unidad['idArticulo']][] = $unidad;
-}
 
 $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 ?>
@@ -166,30 +160,6 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                                     <a class="boton boton-secundario" href="trasladar.php?origen=<?= $idUbicacion ?>&articulo=<?= $idArticuloFila ?><?= $sufijoPopup ?>">Trasladar</a>
                                 <?php endif; ?>
                             </div>
-                        </td>
-                    </tr>
-                    <tr class="fila-unidades-articulo">
-                        <td colspan="7">
-                            <details>
-                                <summary>Ver <?= count($unidadesPorArticulo[$idArticuloFila] ?? []) ?> unidad(es)</summary>
-                                <ul class="lista-unidades-ubicacion">
-                                    <?php foreach ($unidadesPorArticulo[$idArticuloFila] ?? [] as $unidad): ?>
-                                        <li>
-                                            <span>#<?= (int)$unidad['idUnidadInventario'] ?></span>
-                                            <span>Serie: <?= escaparTexto($unidad['vNumeroSerie'] ?: '—') ?></span>
-                                            <span>Inv.: <?= escaparTexto($unidad['vNumeroInventario'] ?: '—') ?></span>
-                                            <span><?= escaparTexto($unidad['vNombreEstado']) ?></span>
-                                            <?php if ($unidad['eDisponibilidad'] === 'PRESTADO'): ?>
-                                                <span class="etiqueta etiqueta-amarilla">Prestada<?= $unidad['prestadoA'] ? ' a ' . escaparTexto($unidad['prestadoA']) : '' ?></span>
-                                            <?php elseif ($unidad['eDisponibilidad'] === 'NO_DISPONIBLE'): ?>
-                                                <span class="etiqueta etiqueta-roja">No disponible</span>
-                                            <?php else: ?>
-                                                <span class="etiqueta etiqueta-verde">Disponible</span>
-                                            <?php endif; ?>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </details>
                         </td>
                     </tr>
                 <?php endforeach; ?>

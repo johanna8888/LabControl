@@ -264,9 +264,6 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                href="trasladar.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= $idUnidad && $articulo['idUbicacion'] ? '&origen=' . (int)$articulo['idUbicacion'] : '' ?><?= $sufijoPopup ?>">
                 Trasladar
             </a>
-            <a class="boton boton-secundario" href="historial_movimientos.php?articulo=<?= urlencode($articulo['vNombre']) ?><?= $sufijoPopup ?>">
-                Historial de ubicaciones
-            </a>
         </div>
     </div>
 </section>

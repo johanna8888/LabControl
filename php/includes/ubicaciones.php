@@ -226,6 +226,25 @@ function textoUbicacionListado(array $fila): string
 }
 
 /**
+ * Submenú de la sección Ubicaciones: solo sus dos vistas.
+ */
+function renderizarSubmenuUbicaciones(string $activo): string
+{
+    $opciones = [
+        'ubicaciones' => ['php/modulos/inventario/ubicaciones.php', 'Ubicaciones registradas'],
+        'historial'   => ['php/modulos/inventario/historial_movimientos.php', 'Historial de movimientos']
+    ];
+
+    $html = '<nav class="submenu-modulo" aria-label="Opciones de ubicaciones">';
+    foreach ($opciones as $clave => [$ruta, $texto]) {
+        $html .= '<a' . ($clave === $activo ? ' class="activo" aria-current="page"' : '') . ' href="'
+            . escaparTexto(construirUrl($ruta)) . '">' . escaparTexto($texto) . '</a>';
+    }
+
+    return $html . '</nav>';
+}
+
+/**
  * Valida los datos de una ubicación antes de guardarla.
  * Lanza RuntimeException con un mensaje claro si algo no es correcto.
  */
@@ -639,37 +658,6 @@ function consultarArticulosDeUbicacion(PDO $conexion, int $idUbicacion): array
         WHERE unidad.idUbicacion = ? AND unidad.bActivo = 1 AND articulo.bActivo = 1
         GROUP BY articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
         ORDER BY articulo.vNombre, articulo.vMarcaModelo
-    ");
-    $consulta->execute([$idUbicacion]);
-
-    return $consulta->fetchAll();
-}
-
-/**
- * Unidades de una ubicación, incluyendo con quién está cada unidad prestada.
- */
-function consultarUnidadesDeUbicacion(PDO $conexion, int $idUbicacion): array
-{
-    $consulta = $conexion->prepare("
-        SELECT
-            unidad.idUnidadInventario,
-            unidad.idArticulo,
-            articulo.vNombre,
-            unidad.vNumeroSerie,
-            unidad.vNumeroInventario,
-            unidad.vNumeroResguardo,
-            unidad.eDisponibilidad,
-            estado.vNombreEstado,
-            prestamo.vNombrePersona   AS prestadoA,
-            prestamo.dtFechaPrestamo  AS prestadoDesde
-        FROM tbl_unidades_inventario unidad
-        INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
-        INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
-        LEFT JOIN tbl_prestamos prestamo
-            ON prestamo.idUnidadInventario = unidad.idUnidadInventario
-           AND prestamo.eEstadoPrestamo IN ('ACTIVO', 'ATRASADO')
-        WHERE unidad.idUbicacion = ? AND unidad.bActivo = 1 AND articulo.bActivo = 1
-        ORDER BY articulo.vNombre, unidad.idUnidadInventario
     ");
     $consulta->execute([$idUbicacion]);
 
