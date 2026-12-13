@@ -97,7 +97,6 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
             <button type="button" class="boton boton-secundario" data-descargar-qr>Descargar PNG</button>
             <a class="boton boton-secundario" href="etiquetas.php?ids[]=<?= $idUbicacion ?>" target="_blank" rel="noopener">Imprimir etiqueta</a>
         <?php endif; ?>
-        <a class="boton boton-secundario" href="historial_movimientos.php?ubicacion=<?= $esPrincipal ? 'p' : '' ?><?= $idUbicacion ?><?= $sufijoPopup ?>">Historial</a>
     </div>
 
     <div id="panelQrUbicacion" class="panel-qr-ubicacion" hidden
@@ -122,7 +121,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table class="tabla-contenido-ubicacion" data-paginar="10">
             <thead>
                 <tr>
                     <th>Artículo</th>
@@ -179,7 +178,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table data-paginar="10">
             <thead>
                 <tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Posición</th><th>Unidades</th><th>Estado</th><th></th></tr>
             </thead>

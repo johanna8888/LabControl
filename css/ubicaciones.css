@@ -220,6 +220,16 @@
     background: #ffffff;
 }
 
+/* Acciones en una sola línea y textos cortos sin partir. */
+.tabla-contenido-ubicacion td:nth-child(2),
+.tabla-contenido-ubicacion .acciones-tabla {
+    white-space: nowrap;
+}
+
+.tabla-contenido-ubicacion .acciones-tabla {
+    flex-wrap: nowrap;
+}
+
 .estado-vacio-ubicacion {
     text-align: center;
 }
