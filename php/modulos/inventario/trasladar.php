@@ -85,7 +85,7 @@ $urlCancelar = $idRetorno
             <div class="formulario-grid">
                 <div class="campo campo-completo">
                     <label for="articuloTraslado">Artículo</label>
-                    <select id="articuloTraslado" name="idArticulo" required>
+                    <select id="articuloTraslado" name="idArticulo" required data-buscable="Escribe el nombre, la marca o el modelo...">
                         <option value="">Selecciona un artículo...</option>
                         <?php foreach (['CONTABLE' => 'Inventario contable', 'NO_CONTABLE' => 'Inventario no contable'] as $tipoInventario => $grupo): ?>
                             <optgroup label="<?= escaparTexto($grupo) ?>">
@@ -139,7 +139,7 @@ $urlCancelar = $idRetorno
                         <input type="text" readonly value="<?= escaparTexto(rutaUbicacion($destinoFijo['vNombreUbicacion'], $destinoFijo['vNombreSuperior']) . ' · ' . $destinoFijo['vCodigoUbicacion']) ?>">
                         <input type="hidden" id="destinoTraslado" name="destino" value="<?= (int)$destinoFijo['idUbicacion'] ?>">
                     <?php else: ?>
-                        <select id="destinoTraslado" name="destino" required>
+                        <select id="destinoTraslado" name="destino" required data-buscable="Escribe el nombre o el código de la ubicación...">
                             <option value="">Selecciona el destino...</option>
                             <?= renderizarOpcionesUbicacion($ubicacionesDestino) ?>
                         </select>

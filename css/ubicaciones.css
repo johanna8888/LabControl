@@ -336,6 +336,23 @@
     color: var(--amarillo);
 }
 
+/* Select con búsqueda (js/select-buscable.js); reutiliza .buscador-select */
+.select-buscable .entrada-busqueda-equipo {
+    width: 100%;
+}
+
+.grupo-opciones-buscables {
+    position: sticky;
+    top: 0;
+    padding: 8px 13px;
+    background: var(--azul-050);
+    color: var(--texto-suave);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
 /* ---------- Historial ---------- */
 
 .filtros-amplios {
