@@ -180,7 +180,7 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
     </form>
 
     <div class="tabla-responsive">
-        <table class="tabla-ubicaciones">
+        <table class="tabla-ubicaciones" data-paginar="10">
             <thead>
                 <tr>
                     <th class="columna-seleccion">

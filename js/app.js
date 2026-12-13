@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBuscadorEquipos();
     inicializarBuscadoresMultiples();
     inicializarFiltrosEnVivo();
+    inicializarPaginacionTablas();
 
     // Inventario y catálogos.
     inicializarNuevaUbicacion();

@@ -1012,3 +1012,26 @@ td {
     opacity: .55;
     transition: opacity .15s ease;
 }
+
+
+/* =========================================================
+   PAGINACIÓN DE TABLAS EN EL NAVEGADOR (js/paginacion-tablas.js)
+   ========================================================= */
+.paginacion-tabla {
+    align-items: center;
+}
+
+.paginacion-tabla .separador-paginacion {
+    min-width: auto;
+    border: 0;
+    background: transparent;
+    color: var(--texto-suave);
+}
+
+.paginacion-tabla .resumen-paginacion {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--texto-suave);
+    font-size: .9rem;
+}

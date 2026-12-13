@@ -312,19 +312,23 @@ function inicializarSeleccionEtiquetas() {
         const contador = document.getElementById('contadorSeleccionUbicaciones');
         const todas = document.getElementById('seleccionarTodasUbicaciones');
         const lista = casillas();
+        const visibles = lista.filter((casilla) => !casilla.closest('tr')?.hidden);
         const marcadas = lista.filter((casilla) => casilla.checked).length;
+        const marcadasVisibles = visibles.filter((casilla) => casilla.checked).length;
 
         if (barraActual) barraActual.hidden = marcadas === 0;
         if (contador) contador.textContent = marcadas === 1 ? '1 seleccionada' : `${marcadas} seleccionadas`;
         if (todas) {
-            todas.checked = marcadas > 0 && marcadas === lista.length;
-            todas.indeterminate = marcadas > 0 && marcadas < lista.length;
+            todas.checked = marcadasVisibles > 0 && marcadasVisibles === visibles.length;
+            todas.indeterminate = marcadasVisibles > 0 && marcadasVisibles < visibles.length;
         }
     };
 
     document.addEventListener('change', (evento) => {
         if (evento.target.id === 'seleccionarTodasUbicaciones') {
-            casillas().forEach((casilla) => { casilla.checked = evento.target.checked; });
+            /* Solo las de la página visible de la tabla. */
+            casillas().filter((casilla) => !casilla.closest('tr')?.hidden)
+                .forEach((casilla) => { casilla.checked = evento.target.checked; });
             actualizar();
         } else if (evento.target.classList.contains('seleccion-ubicacion')) {
             actualizar();
@@ -332,5 +336,6 @@ function inicializarSeleccionEtiquetas() {
     });
 
     document.addEventListener('labcontrol:resultados-actualizados', actualizar);
+    document.addEventListener('labcontrol:pagina-tabla', actualizar);
     actualizar();
 }

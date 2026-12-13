@@ -62,7 +62,7 @@ $responsables = $consulta->fetchAll();
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table data-paginar="10">
             <thead>
                 <tr>
                     <th>Responsable</th>

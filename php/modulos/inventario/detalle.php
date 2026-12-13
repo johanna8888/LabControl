@@ -278,7 +278,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table data-paginar="10">
             <thead>
                 <tr><th>Ubicación</th><th>Unidades</th><th>Disponibles</th><th>Prestadas</th><th>No disponibles</th><th></th></tr>
             </thead>
@@ -323,7 +323,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table data-paginar="10">
             <thead>
                 <tr>
                     <th>Unidad</th>

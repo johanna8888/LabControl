@@ -37,7 +37,7 @@ $prestamos = $conexion->query("
         <div class="mensaje mensaje-exito">No hay préstamos activos en este momento.</div>
     <?php else: ?>
         <div class="tabla-responsive">
-            <table>
+            <table data-paginar="10">
                 <thead>
                     <tr>
                         <th>Folio</th><th>Persona</th>
