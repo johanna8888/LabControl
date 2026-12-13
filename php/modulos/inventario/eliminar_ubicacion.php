@@ -1,56 +1,41 @@
 <?php
-require_once dirname(__DIR__, 2) . '/includes/config.php';
-require_once dirname(__DIR__, 2) . '/includes/funciones.php';
-require_once dirname(__DIR__, 2) . '/includes/autenticacion.php';
-exigirAutenticacion();
+/**
+ * Eliminación controlada (baja lógica) de una ubicación.
+ * Solo por POST con token CSRF. No se permite si la ubicación tiene
+ * artículos o ubicaciones dependientes; el registro y su código se conservan.
+ */
 require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/conexion.php';
 require_once dirname(__DIR__, 2) . '/includes/funciones.php';
+require_once dirname(__DIR__, 2) . '/includes/autenticacion.php';
+require_once dirname(__DIR__, 2) . '/includes/ubicaciones.php';
 
-$idUbicacion = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+exigirAutenticacion();
+
+/* Conserva los filtros del listado al volver. */
+parse_str((string)($_POST['retorno'] ?? ''), $filtrosRetorno);
+$filtrosRetorno = array_intersect_key($filtrosRetorno, array_flip(['buscar', 'tipo', 'principal', 'estado', 'contenido']));
+$rutaListado = 'php/modulos/inventario/ubicaciones.php' . ($filtrosRetorno ? '?' . http_build_query($filtrosRetorno) : '');
+$separador = $filtrosRetorno ? '&' : '?';
+
+exigirPostConCsrf($rutaListado);
+
+$idUbicacion = obtenerIdPost('id');
 
 if (!$idUbicacion) {
-    redireccionar('php/modulos/inventario/ubicaciones.php?tipo=error&mensaje=' . urlencode('Ubicación inválida.'));
+    redireccionar($rutaListado . $separador . 'tipo=error&mensaje=' . urlencode('Ubicación inválida.'));
 }
 
 try {
-    $conexion->beginTransaction();
-
-    $consulta = $conexion->prepare("
-        SELECT idUbicacion, vNombreUbicacion
-        FROM tbl_ubicaciones
-        WHERE idUbicacion = ?
-        FOR UPDATE
-    ");
-    $consulta->execute([$idUbicacion]);
-    $ubicacion = $consulta->fetch();
-
-    if (!$ubicacion) {
-        throw new RuntimeException('La ubicación ya no existe.');
-    }
-
-$conexion->prepare("
-        UPDATE tbl_unidades_inventario
-        SET idUbicacion = NULL
-        WHERE idUbicacion = ?
-    ")->execute([$idUbicacion]);
-
-    $eliminar = $conexion->prepare("DELETE FROM tbl_ubicaciones WHERE idUbicacion = ?");
-    $eliminar->execute([$idUbicacion]);
-
-    $conexion->commit();
+    $ubicacion = darDeBajaUbicacion($conexion, $idUbicacion);
 
     redireccionar(
-        'php/modulos/inventario/ubicaciones.php?mensaje=' .
-        urlencode('Ubicación ' . $ubicacion['vNombreUbicacion'] . ' eliminada correctamente.')
+        $rutaListado . $separador . 'mensaje='
+        . urlencode('Ubicación "' . $ubicacion['vNombreUbicacion'] . '" eliminada. Su historial se conserva.')
     );
-} catch (Throwable $e) {
-    if ($conexion->inTransaction()) {
-        $conexion->rollBack();
-    }
-
+} catch (Throwable $error) {
     redireccionar(
-        'php/modulos/inventario/ubicaciones.php?tipo=error&mensaje=' .
-        urlencode($e->getMessage() ?: 'No fue posible eliminar la ubicación.')
+        $rutaListado . $separador . 'tipo=error&mensaje='
+        . urlencode(mensajeErrorSeguro($error, 'No fue posible eliminar la ubicación.'))
     );
 }

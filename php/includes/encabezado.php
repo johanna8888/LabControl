@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/funciones.php';
 require_once __DIR__ . '/autenticacion.php';
+require_once __DIR__ . '/ubicaciones.php';
 
 exigirAutenticacion();
 
@@ -17,6 +18,7 @@ $esModoPopup = ($_GET['popup'] ?? '') === '1';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= escaparTexto(obtenerTokenCsrf()) ?>">
     <title>LabControl</title>
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/estilos.css')) ?>">
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/inicio-inventario.css')) ?>">
@@ -28,6 +30,7 @@ $esModoPopup = ($_GET['popup'] ?? '') === '1';
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/autenticacion.css')) ?>">
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/ajustes.css')) ?>">
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/navegacion.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/ubicaciones.css')) ?>">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="<?= $esModoPopup ? 'modo-popup' : '' ?>">
@@ -66,7 +69,12 @@ $esModoPopup = ($_GET['popup'] ?? '') === '1';
             <a class="<?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/formulario.php') ? 'activo' : '' ?>"
                href="<?= escaparTexto(construirUrl('php/modulos/inventario/formulario.php')) ?>">Agregar artículo</a>
 
-            <a class="<?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/ubicaciones.php') ? 'activo' : '' ?>"
+            <a class="<?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/ubicaciones.php')
+                || str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/contenido_ubicacion.php')
+                || str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/historial_movimientos.php')
+                || str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/escanear_qr.php')
+                || str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/trasladar.php')
+                ? 'activo' : '' ?>"
                href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
 
             <a class="<?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/inventario/responsables.php') ? 'activo' : '' ?>"
