@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarNuevaUbicacion();
     inicializarNuevoResponsable();
     inicializarAdministracionUbicaciones();
+    inicializarSeleccionEtiquetas();
     inicializarAdministracionResponsables();
     inicializarGaleriaArticulo();
     inicializarEditorImagenesArticulo();
@@ -33,9 +34,16 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarCamposOrigenDano();
     inicializarCamposDanoDevolucion();
 
+    // Traslados, historial y códigos QR de ubicaciones.
+    inicializarFormularioTraslado();
+    inicializarCorreccionMovimientos();
+    inicializarQrUbicacion();
+    inicializarEscanerQr();
+
     // Validaciones.
     inicializarValidacionArchivos();
     inicializarConfirmaciones();
+    inicializarEnvioUnico();
 
     // Navegación.
     inicializarDisposicionMenuPrincipal();

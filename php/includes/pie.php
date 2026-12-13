@@ -31,6 +31,8 @@
 <script src="<?= escaparTexto(construirUrl('js/ubicaciones.js')) ?>"></script>
 <script src="<?= escaparTexto(construirUrl('js/inventario.js')) ?>"></script>
 <script src="<?= escaparTexto(construirUrl('js/responsables.js')) ?>"></script>
+<script src="<?= escaparTexto(construirUrl('js/traslados.js')) ?>"></script>
+<script src="<?= escaparTexto(construirUrl('js/qr.js')) ?>"></script>
 <script src="<?= escaparTexto(construirUrl('js/navegacion.js')) ?>"></script>
 <script src="<?= escaparTexto(construirUrl('js/app.js')) ?>"></script>
 </body>
