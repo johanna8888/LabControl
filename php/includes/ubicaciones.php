@@ -926,7 +926,9 @@ function ejecutarMovimientoUbicacion(PDO $conexion, array $datos): array
         }
 
         $tipo = $idCorregido ? 'CORRECCION' : ($idOrigen === null ? 'ASIGNACION' : ($idDestino === null ? 'RETIRO' : 'TRASLADO'));
-        $folio = 'M-' . date('Ymd-His') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        /* La fecha del folio sale del servidor de base de datos, igual que dtFechaMovimiento. */
+        $folio = 'M-' . $conexion->query("SELECT DATE_FORMAT(NOW(), '%Y%m%d-%H%i%s')")->fetchColumn()
+            . '-' . strtoupper(bin2hex(random_bytes(3)));
 
         $conexion->prepare("
             INSERT INTO tbl_movimientos_ubicacion (

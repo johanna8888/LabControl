@@ -21,6 +21,18 @@ function construirUrl(string $ruta): string
 }
 
 /**
+ * URL de un archivo CSS o JS con su fecha de modificación como versión,
+ * para que el navegador descargue la copia nueva tras una actualización.
+ */
+function urlRecurso(string $ruta): string
+{
+    $archivo = dirname(__DIR__, 2) . '/' . ltrim($ruta, '/');
+    $version = is_file($archivo) ? (string)filemtime($archivo) : '1';
+
+    return construirUrl($ruta) . '?v=' . $version;
+}
+
+/**
  * Redirecciona al usuario a una ruta interna del sistema y detiene la ejecución.
  */
 function redireccionar(string $ruta): never

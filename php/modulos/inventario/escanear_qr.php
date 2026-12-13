@@ -45,5 +45,5 @@ require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
     </div>
 </section>
 
-<script src="<?= escaparTexto(construirUrl('js/vendor/jsQR.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/vendor/jsQR.js')) ?>"></script>
 <?php require_once dirname(__DIR__, 2) . '/includes/pie.php'; ?>

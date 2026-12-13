@@ -20,17 +20,17 @@ $esModoPopup = ($_GET['popup'] ?? '') === '1';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= escaparTexto(obtenerTokenCsrf()) ?>">
     <title>LabControl</title>
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/estilos.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/inicio-inventario.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/prestamos.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/danos.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/popups.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/inventario.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/reportes.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/autenticacion.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/ajustes.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/navegacion.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/ubicaciones.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/estilos.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/inicio-inventario.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/prestamos.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/danos.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/popups.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/inventario.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/reportes.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/autenticacion.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/ajustes.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/navegacion.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/ubicaciones.css')) ?>">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="<?= $esModoPopup ? 'modo-popup' : '' ?>">

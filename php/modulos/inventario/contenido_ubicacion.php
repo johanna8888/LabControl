@@ -103,7 +103,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
             <button type="button" class="boton boton-secundario" data-descargar-qr>Descargar PNG</button>
             <a class="boton boton-secundario" href="etiquetas.php?ids[]=<?= $idUbicacion ?>" target="_blank" rel="noopener">Imprimir etiqueta</a>
         <?php endif; ?>
-        <a class="boton boton-secundario" href="historial_movimientos.php?ubicacion=<?= $idUbicacion ?><?= $sufijoPopup ?>">Historial</a>
+        <a class="boton boton-secundario" href="historial_movimientos.php?ubicacion=<?= $esPrincipal ? 'p' : '' ?><?= $idUbicacion ?><?= $sufijoPopup ?>">Historial</a>
     </div>
 
     <div id="panelQrUbicacion" class="panel-qr-ubicacion" hidden
@@ -235,5 +235,5 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 </section>
 <?php endif; ?>
 
-<script src="<?= escaparTexto(construirUrl('js/vendor/qrcode-generator.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/vendor/qrcode-generator.js')) ?>"></script>
 <?php require_once dirname(__DIR__, 2) . '/includes/pie.php'; ?>

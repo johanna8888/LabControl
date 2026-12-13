@@ -38,8 +38,8 @@ if ($ids) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Etiquetas de ubicaciones | LabControl</title>
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/estilos.css')) ?>">
-    <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/ubicaciones.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/estilos.css')) ?>">
+    <link rel="stylesheet" href="<?= escaparTexto(urlRecurso('css/ubicaciones.css')) ?>">
 </head>
 <body class="pagina-etiquetas">
     <header class="barra-impresion-etiquetas">
@@ -67,7 +67,8 @@ if ($ids) {
         </main>
     <?php endif; ?>
 
-    <script src="<?= escaparTexto(construirUrl('js/vendor/qrcode-generator.js')) ?>"></script>
-    <script src="<?= escaparTexto(construirUrl('js/qr.js')) ?>"></script>
+    <script src="<?= escaparTexto(urlRecurso('js/vendor/qrcode-generator.js')) ?>"></script>
+    <script src="<?= escaparTexto(urlRecurso('js/qr.js')) ?>"></script>
+    <script src="<?= escaparTexto(urlRecurso('js/etiquetas.js')) ?>"></script>
 </body>
 </html>

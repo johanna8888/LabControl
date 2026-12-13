@@ -7,7 +7,7 @@
 require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 
 $textoArticulo = mb_substr(trim((string)($_GET['articulo'] ?? '')), 0, 120);
-$idUbicacionFiltro = obtenerIdGet('ubicacion');
+$ubicacionFiltro = preg_match('/^p?\d{1,10}$/', (string)($_GET['ubicacion'] ?? '')) ? (string)$_GET['ubicacion'] : '';
 $idUsuarioFiltro = obtenerIdGet('usuario');
 $tipoFiltro = in_array($_GET['tipo'] ?? '', ['ASIGNACION', 'TRASLADO', 'RETIRO', 'CORRECCION'], true) ? $_GET['tipo'] : '';
 $desde = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['desde'] ?? '')) ? $_GET['desde'] : '';
@@ -28,10 +28,14 @@ if ($textoArticulo !== '') {
     array_push($parametros, "%{$textoArticulo}%", "%{$textoArticulo}%", "%{$textoArticulo}%");
 }
 
-if ($idUbicacionFiltro) {
-    /* Incluye los movimientos de sus gavetas y cajas. */
+if ($ubicacionFiltro !== '' && str_starts_with($ubicacionFiltro, 'p')) {
+    /* "pID": la ubicación principal junto con sus gavetas y cajas. */
+    $idGrupo = (int)substr($ubicacionFiltro, 1);
     $condiciones[] = '(origen.idUbicacion = ? OR destino.idUbicacion = ? OR origen.idUbicacionPadre = ? OR destino.idUbicacionPadre = ?)';
-    array_push($parametros, $idUbicacionFiltro, $idUbicacionFiltro, $idUbicacionFiltro, $idUbicacionFiltro);
+    array_push($parametros, $idGrupo, $idGrupo, $idGrupo, $idGrupo);
+} elseif ($ubicacionFiltro !== '') {
+    $condiciones[] = '(origen.idUbicacion = ? OR destino.idUbicacion = ?)';
+    array_push($parametros, (int)$ubicacionFiltro, (int)$ubicacionFiltro);
 }
 
 if ($idUsuarioFiltro) {
@@ -151,7 +155,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
             <label for="filtroUbicacionHistorial">Ubicación</label>
             <select id="filtroUbicacionHistorial" name="ubicacion">
                 <option value="">Todas</option>
-                <?= renderizarOpcionesUbicacion($ubicacionesFiltro, $idUbicacionFiltro) ?>
+                <?= renderizarOpcionesUbicacion($ubicacionesFiltro, $ubicacionFiltro ?: null, null, true) ?>
             </select>
         </div>
         <div class="campo">
@@ -187,7 +191,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 
     <p class="texto-suave">
         <?= $paginacion['totalRegistros'] ?> movimiento(s)
-        <?php if ($textoArticulo !== '' || $idUbicacionFiltro || $idUsuarioFiltro || $tipoFiltro !== '' || $desde !== '' || $hasta !== ''): ?>
+        <?php if ($textoArticulo !== '' || $ubicacionFiltro !== '' || $idUsuarioFiltro || $tipoFiltro !== '' || $desde !== '' || $hasta !== ''): ?>
             · <a href="historial_movimientos.php<?= $esModoPopup ? '?popup=1' : '' ?>">Quitar filtros</a>
         <?php endif; ?>
     </p>
