@@ -215,7 +215,7 @@ if ($idUnidad) {
             <label for="serieArticulo">Número de serie</label>
             <input id="serieArticulo" type="text" name="serie" maxlength="120"
                    placeholder="Ej. VPL-DX140"
-                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._\/ \-]*"
                    value="<?= escaparTexto($articulo['vNumeroSerie'] ?? '') ?>">
             <small>Identificador de fábrica. Puede quedar vacío si el equipo no tiene serie.</small>
         </div>
@@ -224,7 +224,7 @@ if ($idUnidad) {
             <label for="numeroInventarioArticulo">Número de inventario</label>
             <input id="numeroInventarioArticulo" type="text" name="numeroInventario" maxlength="120"
                    placeholder="Ej. 000123"
-                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._\/ \-]*"
                    value="<?= escaparTexto($articulo['vNumeroInventario'] ?? '') ?>">
             <small>Debe ser único. No puede repetirse en dos unidades diferentes.</small>
         </div>
@@ -233,7 +233,7 @@ if ($idUnidad) {
             <label for="numeroResguardoArticulo">Número de resguardo</label>
             <input id="numeroResguardoArticulo" type="text" name="numeroResguardo" maxlength="120"
                    placeholder="Ej. R-2026-015"
-                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._/ -]*"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._\/ \-]*"
                    value="<?= escaparTexto($articulo['vNumeroResguardo'] ?? '') ?>">
             <small>Captúralo únicamente si existe un número de resguardo asignado.</small>
         </div>
