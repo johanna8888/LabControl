@@ -72,7 +72,7 @@ $urlCancelar = $idRetorno
     </p>
     <a class="boton boton-secundario" href="<?= escaparTexto($urlCancelar) ?>">Volver</a>
 <?php else: ?>
-    <form id="formTraslado" class="formulario-traslado" method="post" action="guardar_traslado.php" data-evitar-doble-envio
+    <form id="formTraslado" class="formulario-traslado" method="post" action="guardar_traslado.php" data-evitar-doble-envio data-avisar-cambios novalidate
           data-url-unidades="<?= escaparTexto(construirUrl('php/modulos/inventario/unidades_movibles.php')) ?>"
           data-origen-fijo="<?= $origenFijo ? (int)$origenFijo['idUbicacion'] : '' ?>"
           data-destino-fijo="<?= $destinoFijo ? (int)$destinoFijo['idUbicacion'] : '' ?>">
@@ -160,7 +160,7 @@ $urlCancelar = $idRetorno
         </div>
 
         <div class="acciones-formulario">
-            <button class="boton" type="submit" id="confirmarTraslado" disabled><?= $destinoFijo ? 'Asociar' : 'Trasladar' ?></button>
+            <button class="boton" type="submit" id="confirmarTraslado"><?= $destinoFijo ? 'Asociar' : 'Trasladar' ?></button>
             <a class="boton boton-secundario" href="<?= escaparTexto($urlCancelar) ?>">Cancelar</a>
         </div>
     </form>

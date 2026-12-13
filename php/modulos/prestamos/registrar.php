@@ -47,7 +47,7 @@ $equipos = $consultaEquipos->fetchAll();
 </section>
 
 <section class="seccion">
-<form class="formulario" action="guardar.php" method="post">
+<form class="formulario" action="guardar.php" method="post" data-avisar-cambios>
     <div class="formulario-grid">
         <div class="campo">
             <label for="nombrePersona">Nombre</label>

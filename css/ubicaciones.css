@@ -316,9 +316,18 @@
     line-height: 1.6;
 }
 
+/* Mientras falten datos, el resumen solo informa; al pulsar el botón
+   un aviso indica qué falta y lleva al campo. */
 .resumen-traslado.incompleto {
-    background: var(--amarillo-fondo);
-    color: var(--amarillo);
+    background: var(--azul-050);
+    color: var(--texto-suave);
+    font-weight: 600;
+}
+
+.campo-pendiente {
+    outline: 3px solid var(--amarillo) !important;
+    outline-offset: 2px;
+    transition: outline-color .3s ease;
 }
 
 /* Select con búsqueda (js/select-buscable.js); reutiliza .buscador-select */

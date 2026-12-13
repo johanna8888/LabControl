@@ -166,6 +166,7 @@ function inicializarQrUbicacion() {
         document.body.appendChild(enlace);
         enlace.click();
         enlace.remove();
+        notificarBreve('success', `Etiqueta ${datos.codigo}.png descargada`);
     });
 }
 
@@ -206,6 +207,16 @@ function inicializarEscanerQr() {
     const mostrarEstado = (mensaje, tipo = '') => {
         estado.textContent = mensaje;
         estado.className = `estado-escaneo ${tipo}`;
+        /* Los errores también se avisan, para que no pasen desapercibidos. */
+        if (tipo === 'error') notificarBreve('error', mensaje);
+        if (tipo === 'exito') notificarBreve('success', mensaje);
+    };
+
+    /* Problemas con la cámara: se explican en el visor y en un aviso. */
+    const avisarCamara = (mensaje) => {
+        estadoCamara.hidden = false;
+        estadoCamara.textContent = mensaje;
+        notificar('info', 'Cámara no disponible', mensaje);
     };
 
     const detenerCamara = () => {
@@ -301,12 +312,12 @@ function inicializarEscanerQr() {
         }
 
         if (!window.isSecureContext) {
-            estadoCamara.textContent = 'El navegador solo permite la cámara en conexiones seguras (HTTPS o localhost). Usa la foto del QR o escribe el código.';
+            avisarCamara('El navegador solo permite la cámara en conexiones seguras (HTTPS o localhost). Usa la foto del QR o escribe el código.');
             return;
         }
 
         if (!navigator.mediaDevices?.getUserMedia) {
-            estadoCamara.textContent = 'Este navegador no permite usar la cámara. Usa la foto del QR, un lector externo o escribe el código.';
+            avisarCamara('Este navegador no permite usar la cámara. Usa la foto del QR, un lector externo o escribe el código.');
             return;
         }
 
@@ -320,7 +331,7 @@ function inicializarEscanerQr() {
         }
 
         if (!detector && typeof jsQR !== 'function') {
-            estadoCamara.textContent = 'No se pudo cargar el lector de QR. Escribe el código manualmente.';
+            avisarCamara('No se pudo cargar el lector de QR. Escribe el código manualmente.');
             return;
         }
 
@@ -338,12 +349,11 @@ function inicializarEscanerQr() {
             ciclo();
         } catch (error) {
             detenerCamara();
-            estadoCamara.hidden = false;
-            estadoCamara.textContent = error?.name === 'NotAllowedError'
+            avisarCamara(error?.name === 'NotAllowedError'
                 ? 'Se negó el permiso para usar la cámara. Puedes permitirlo en la configuración del navegador o escribir el código.'
                 : error?.name === 'NotFoundError'
                     ? 'No se encontró ninguna cámara en este dispositivo. Usa un lector externo o escribe el código.'
-                    : 'No fue posible iniciar la cámara (puede estar en uso por otra aplicación).';
+                    : 'No fue posible iniciar la cámara (puede estar en uso por otra aplicación).');
         }
     };
 

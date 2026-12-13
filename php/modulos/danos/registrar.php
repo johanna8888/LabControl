@@ -33,7 +33,7 @@ $equipos = $conexion->query("
 </section>
 
 <section class="seccion">
-<form class="formulario" action="guardar.php" method="post" enctype="multipart/form-data">
+<form class="formulario" action="guardar.php" method="post" enctype="multipart/form-data" data-avisar-cambios>
 <div class="formulario-grid">
     <div class="campo campo-completo">
         <label>Equipos afectados</label>

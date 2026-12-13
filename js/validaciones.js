@@ -14,13 +14,13 @@ function inicializarValidacionArchivos() {
 
             const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
             if (!tiposPermitidos.includes(archivo.type)) {
-                alert('Solo se permiten imágenes JPG, PNG o WEBP.');
+                notificar('warning', 'Formato no permitido', 'Solo se permiten imágenes JPG, PNG o WEBP.');
                 campo.value = '';
                 return;
             }
 
             if (archivo.size > 5 * 1024 * 1024) {
-                alert('La imagen no puede superar 5 MB.');
+                notificar('warning', 'Imagen demasiado grande', 'La imagen no puede superar 5 MB.');
                 campo.value = '';
             }
         });
@@ -58,6 +58,9 @@ function inicializarConfirmaciones() {
         });
 
         if (!resultado.isConfirmed) return;
+
+        /* La acción ya se confirmó: no se vuelve a preguntar por cambios sin guardar. */
+        window.labcontrolDescartarCambios?.();
 
         if (formulario) {
             elemento.disabled = true;

@@ -369,17 +369,39 @@ function inicializarPopupGlobal() {
 
     if (!popup) return;
 
-    botonCerrar?.addEventListener('click', cerrarPopup);
+    const cerrarConAviso = async () => {
+        if (await puedeSalirDeVentanaEmergente()) cerrarPopup();
+    };
+
+    botonCerrar?.addEventListener('click', cerrarConAviso);
 
     popup.addEventListener('click', (evento) => {
-        if (evento.target === popup) cerrarPopup();
+        if (evento.target === popup) cerrarConAviso();
     });
 
     document.addEventListener('keydown', (evento) => {
-        if (evento.key === 'Escape' && popup.classList.contains('abierto')) {
-            cerrarPopup();
+        if (evento.key === 'Escape' && popup.classList.contains('abierto') && !document.querySelector('.swal2-container')) {
+            cerrarConAviso();
         }
     });
+}
+
+/**
+ * Si la pantalla abierta en la ventana emergente tiene cambios sin guardar,
+ * pregunta antes de cerrarla o de regresar. Devuelve true si se puede salir.
+ */
+async function puedeSalirDeVentanaEmergente() {
+    const iframe = document.getElementById('popupIframe');
+    let ventana = null;
+    try { ventana = iframe?.contentWindow; } catch (_) { ventana = null; }
+
+    if (!ventana || typeof ventana.labcontrolHayCambiosSinGuardar !== 'function' || !ventana.labcontrolHayCambiosSinGuardar()) {
+        return true;
+    }
+
+    if (!(await confirmarDescartarCambios())) return false;
+    ventana.labcontrolDescartarCambios?.();
+    return true;
 }
 
 
@@ -421,6 +443,14 @@ function inicializarMensajesSweetAlert() {
             text: texto,
             confirmButtonText: 'Aceptar'
         });
+    }
+
+    /* El aviso ya se mostró: se quita de la dirección para que no se repita al recargar. */
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('mensaje') || url.searchParams.has('tipo')) {
+        url.searchParams.delete('mensaje');
+        url.searchParams.delete('tipo');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
 }
 
@@ -473,7 +503,8 @@ function inicializarBotonRegresarPopup() {
         actualizarBoton();
     });
 
-    boton.addEventListener('click', () => {
+    boton.addEventListener('click', async () => {
+        if (!(await puedeSalirDeVentanaEmergente())) return;
         if (pantallas.length <= 1) {
             cerrarPopup();
             return;

@@ -56,32 +56,42 @@ function inicializarFormularioTraslado() {
 
     const unidadesMarcadas = () => Array.from(lista.querySelectorAll('input[name="unidades[]"]:checked'));
 
-    const actualizarResumen = () => {
+    /* Campo visible donde se corrige cada problema (los select con búsqueda
+       se ocultan y se usa su campo de texto). */
+    const campoVisible = (elemento) => (elemento && elemento.hidden && document.getElementById(`${elemento.id}Buscar`)) || elemento;
+
+    /* Lista de lo que falta, con el campo que hay que corregir. */
+    const revisar = () => {
         const origen = ubicacionSeleccionada();
         const marcadas = unidadesMarcadas().length;
         const cantidad = Math.max(0, parseInt(inputCantidad.value, 10) || 0);
-        const total = marcadas + cantidad;
-        const destino = nombreDestino();
-        const textoMotivo = (motivo.value || '').trim();
         const problemas = [];
+        const agregar = (texto, campo) => problemas.push({ texto, campo: campoVisible(campo) });
 
-        if (!datosArticulo) problemas.push('Selecciona un artículo.');
-        else if (!origen) problemas.push('Selecciona la ubicación de origen.');
-        if (origen && total === 0) problemas.push('Selecciona al menos una unidad o indica una cantidad.');
-        if (cantidad > maximoSinIdentificar) problemas.push(`Solo puedes mover hasta ${maximoSinIdentificar} unidad(es) sin identificar.`);
-        if (!campoDestino.value) problemas.push('Selecciona la ubicación de destino.');
-        if (origen && campoDestino.value && claveOrigen(origen.id) === campoDestino.value) problemas.push('El origen y el destino deben ser diferentes.');
-        if (textoMotivo.length < 3) problemas.push('Escribe el motivo (al menos 3 caracteres).');
+        if (!datosArticulo) agregar('Selecciona el artículo que deseas mover.', selectArticulo);
+        else if (!origen) agregar('Selecciona la ubicación de origen.', campoOrigen);
+        if (origen && marcadas + cantidad === 0) {
+            agregar('Marca al menos una unidad o escribe cuántas unidades sin identificar quieres mover.', lista.querySelector('input:not(:disabled)') || inputCantidad);
+        }
+        if (cantidad > maximoSinIdentificar) agregar(`Solo puedes mover hasta ${maximoSinIdentificar} unidad(es) sin identificar.`, inputCantidad);
+        if (!campoDestino.value) agregar('Selecciona la ubicación de destino.', campoDestino);
+        if (origen && campoDestino.value && claveOrigen(origen.id) === campoDestino.value) agregar('El origen y el destino deben ser diferentes.', campoDestino);
+        if ((motivo.value || '').trim().length < 3) agregar('Escribe el motivo del movimiento (al menos 3 caracteres).', motivo);
 
+        return { problemas, total: marcadas + cantidad, origen };
+    };
+
+    /* Resumen en vivo: informa, pero los problemas se avisan al pulsar el botón. */
+    const actualizarResumen = () => {
+        const { problemas, total, origen } = revisar();
         resumen.classList.toggle('incompleto', problemas.length > 0);
-        botonEnviar.disabled = problemas.length > 0;
 
         if (problemas.length) {
-            resumen.textContent = problemas[0];
+            resumen.textContent = `Falta completar: ${problemas.length === 1 ? problemas[0].texto : problemas.length + ' datos'}`;
             return null;
         }
 
-        const texto = `Se moverán ${total} unidad(es) de «${datosArticulo.articulo.nombre}» desde «${origen.nombre}» hacia «${destino}».`;
+        const texto = `Se moverán ${total} unidad(es) de «${datosArticulo.articulo.nombre}» desde «${origen.nombre}» hacia «${nombreDestino()}».`;
         resumen.textContent = texto;
         return texto;
     };
@@ -175,6 +185,7 @@ function inicializarFormularioTraslado() {
 
             if (!resultado.exito) {
                 resumen.textContent = resultado.mensaje;
+                notificar('error', 'No se pudo cargar el artículo', resultado.mensaje);
                 return;
             }
 
@@ -208,6 +219,7 @@ function inicializarFormularioTraslado() {
             mostrarUnidadesOrigen();
         } catch (_) {
             resumen.textContent = 'No fue posible consultar el servidor. Inténtalo de nuevo.';
+            notificar('error', 'Sin conexión', 'No fue posible consultar el servidor. Inténtalo de nuevo.');
         } finally {
             selectArticulo.disabled = false;
         }
@@ -226,7 +238,22 @@ function inicializarFormularioTraslado() {
         evento.stopImmediatePropagation();
 
         const texto = actualizarResumen();
-        if (!texto) return;
+        if (!texto) {
+            const { problemas } = revisar();
+            await notificar(
+                'warning',
+                problemas.length === 1 ? 'Falta un dato' : `Faltan ${problemas.length} datos`,
+                problemas.map((problema) => `• ${problema.texto}`).join('\n')
+            );
+            const campo = problemas[0]?.campo;
+            if (campo) {
+                campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                campo.focus({ preventScroll: true });
+                campo.classList.add('campo-pendiente');
+                setTimeout(() => campo.classList.remove('campo-pendiente'), 2500);
+            }
+            return;
+        }
 
         const resultado = window.Swal
             ? await Swal.fire({

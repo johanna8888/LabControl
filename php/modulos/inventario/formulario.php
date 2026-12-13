@@ -53,7 +53,7 @@ if ($idUnidad) {
 </section>
 
 <section class="seccion">
-<form class="formulario" action="guardar.php" method="post" enctype="multipart/form-data">
+<form class="formulario" action="guardar.php" method="post" enctype="multipart/form-data" data-avisar-cambios>
     <?= campoCsrf() ?>
     <input type="hidden" name="idUnidad" value="<?= $articulo ? (int)$articulo['idUnidadInventario'] : '' ?>">
     <?php if ($esModoPopup): ?>

@@ -29,6 +29,7 @@
 <script src="<?= escaparTexto(urlRecurso('js/filtros.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/paginacion-tablas.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/danos.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/avisos.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/validaciones.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/ubicaciones.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/inventario.js')) ?>"></script>

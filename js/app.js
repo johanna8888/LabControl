@@ -48,6 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarValidacionArchivos();
     inicializarConfirmaciones();
     inicializarEnvioUnico();
+    inicializarAvisosEnVentanas();
+    inicializarAvisoCambiosSinGuardar();
 
     // Navegación.
     inicializarDisposicionMenuPrincipal();
