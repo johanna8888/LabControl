@@ -503,6 +503,8 @@ body.modo-popup .barra-accion-regresar,
 #popupGlobal[aria-hidden="false"],
 .popup-global[aria-hidden="false"] {
     display: flex;
+    align-items: center;
+    justify-content: center;
     visibility: visible;
     pointer-events: auto;
 }
