@@ -1,0 +1,18 @@
+# Respaldos de base de datos (contienen información real del inventario)
+db/respaldos/
+
+# Archivos subidos por los usuarios: solo se versiona la estructura de carpetas
+uploads/*/*
+!uploads/*/.gitkeep
+!uploads/.htaccess
+
+# Credenciales locales de pruebas y configuración del entorno
+db/credenciales_prueba.txt
+.env
+
+# Archivos del sistema operativo y editores
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
