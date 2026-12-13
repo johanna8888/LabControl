@@ -63,8 +63,10 @@ Muestra:
   mueve a otra ubicación.
 - Las unidades **prestadas** conservan esta ubicación como su lugar asignado,
   pero no están físicamente ahí hasta que se devuelvan.
-- Botones: Asociar artículos, Trasladar artículos, Ver QR, Descargar PNG,
-  Imprimir etiqueta e Historial.
+- Botones: Asociar artículos, Trasladar artículos, Ver QR, Descargar PNG e
+  Imprimir etiqueta.
+- Las tablas muestran 10 filas por página; usa los números o ‹ › debajo de la
+  tabla para cambiar de página.
 
 También se abre escaneando el QR o desde un enlace `?codigo=UBI-000001`.
 

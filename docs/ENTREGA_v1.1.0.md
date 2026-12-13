@@ -57,6 +57,7 @@ documentación. Ver `git log v1.0.0..feature/ubicaciones-qr`.
 | `js/traslados.js` | Formulario de traslado y corrección de movimientos |
 | `js/etiquetas.js` | Punto de entrada de la hoja de etiquetas |
 | `js/filtros.js` | Filtros en tiempo real de los formularios de búsqueda |
+| `js/paginacion-tablas.js` | Paginación de 10 filas en las tablas que no se paginan en el servidor |
 | `js/select-buscable.js` | Listas desplegables en las que se puede escribir para buscar |
 | `js/vendor/qrcode-generator.js` (MIT), `js/vendor/jsQR.js` (Apache-2.0), `LEEME.md`, `LICENSE-jsQR.txt` | Bibliotecas QR locales |
 | `php/includes/ubicaciones.php` | Lógica de ubicaciones, contenido, traslados y correcciones |

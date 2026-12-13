@@ -87,6 +87,9 @@ correcciones, otra vez con 49 de 49.
 | Ventana emergente: Ver contenido → Trasladar → Regresar | Vuelve a Ver contenido |
 | Submenús de Inventario, Agregar artículo, Ubicaciones e Historial | Solo muestran las opciones de su sección |
 | Historial rediseñado a 1366 px | 5 columnas legibles, filtros en dos filas |
+| Paginación en Ver contenido (16 artículos) | 2 páginas (10 + 6) con ‹ › y "1–10 de 16"; acciones en una línea |
+| Paginación en Ubicaciones (tamaño 3 solo para la prueba) + "seleccionar todas" + filtro en vivo | Selecciona solo la página visible; al filtrar se vuelve a paginar |
+| Responsables, Préstamos activos, Uso de equipos y ficha del artículo | Cargan sin errores; Préstamos y Uso no tienen registros en la base local, así que su paginación no se vio |
 | Vista móvil 375 px (ubicaciones, contenido, traslado, historial, escaneo, inventario) | Sin desbordamiento horizontal |
 
 Movimientos que quedaron en la base local por estas pruebas (el historial no

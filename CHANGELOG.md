@@ -46,6 +46,10 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   inventario completo, contable y no contable, Daños y el historial de
   Préstamos, los resultados se actualizan al escribir o al cambiar una lista,
   sin pulsar "Filtrar". La URL conserva los filtros.
+- **Paginación en todas las tablas de consulta** (10 filas por página): ubicaciones
+  registradas, contenido de una ubicación, ficha del artículo, responsables,
+  préstamos activos y uso de equipos, además de las que ya se paginaban en el
+  servidor.
 - **Buscador escribible** en el formulario de traslado: el artículo y el destino
   se buscan escribiendo nombre, marca, modelo o código, con navegación por
   teclado.
@@ -67,8 +71,10 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Submenús más simples: Inventario solo muestra sus tres listados; Ubicaciones
   solo "Ubicaciones registradas" e "Historial de movimientos"; Agregar artículo
   ya no repite el submenú de Inventario.
-- "Ver contenido" ya no despliega las unidades (se consultan en Detalles) y la
-  ficha del artículo ya no tiene el botón "Historial de ubicaciones".
+- "Ver contenido" ya no despliega las unidades (se consultan en Detalles) ni
+  tiene el botón "Historial", y la ficha del artículo ya no tiene "Historial de
+  ubicaciones". El historial se consulta en Ubicaciones → Historial de
+  movimientos.
 - La tabla "Ubicaciones registradas" ya no muestra disponibles, prestadas y no
   disponibles; ese detalle está en "Ver contenido".
 - CSS y JS se cargan con un parámetro de versión para evitar copias viejas en
