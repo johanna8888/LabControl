@@ -52,9 +52,6 @@ $consulta = $conexion->prepare("
         ubicacion.dtFechaBaja,
         superior.vNombreUbicacion AS vNombreSuperior,
         COUNT(unidad.idUnidadInventario) AS unidades,
-        COALESCE(SUM(unidad.eDisponibilidad = 'DISPONIBLE'), 0) AS disponibles,
-        COALESCE(SUM(unidad.eDisponibilidad = 'PRESTADO'), 0) AS prestadas,
-        COALESCE(SUM(unidad.eDisponibilidad = 'NO_DISPONIBLE'), 0) AS noDisponibles,
         (
             SELECT COUNT(*)
             FROM tbl_unidades_inventario unidadHija
@@ -115,7 +112,7 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
     <div class="cabecera-seccion-inline">
         <div>
             <h2>Ubicaciones registradas</h2>
-            <p>Las gavetas y cajas aparecen debajo de la ubicación que las contiene.</p>
+            <p>Las gavetas y cajas aparecen debajo de la ubicación que las contiene. Usa “Ver contenido” para ver la disponibilidad de los artículos.</p>
         </div>
         <div class="acciones-tabla">
             <a class="boton boton-secundario" href="escanear_qr.php">Escanear QR</a>
@@ -199,7 +196,6 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
                     <th>Ubicación</th>
                     <th>Tipo</th>
                     <th>Unidades</th>
-                    <th>Disp. · Prest. · No disp.</th>
                     <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
@@ -207,7 +203,7 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
             <tbody>
             <?php if (!$ubicaciones): ?>
                 <tr>
-                    <td colspan="8" class="tabla-vacia">
+                    <td colspan="7" class="tabla-vacia">
                         <?= $hayFiltros ? 'No hay ubicaciones que coincidan con los filtros.' : 'No hay ubicaciones registradas. Usa “Agregar ubicación” para crear la primera.' ?>
                     </td>
                 </tr>
@@ -247,13 +243,6 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
                             <?php if ((int)$ubicacion['unidadesDependientes'] > 0): ?>
                                 <small class="texto-suave d-block">+<?= (int)$ubicacion['unidadesDependientes'] ?> en gavetas/cajas</small>
                             <?php endif; ?>
-                        </td>
-                        <td>
-                            <span class="conteo-disponibilidad">
-                                <span class="etiqueta etiqueta-verde" title="Disponibles"><?= (int)$ubicacion['disponibles'] ?></span>
-                                <span class="etiqueta etiqueta-amarilla" title="Prestadas"><?= (int)$ubicacion['prestadas'] ?></span>
-                                <span class="etiqueta etiqueta-roja" title="No disponibles"><?= (int)$ubicacion['noDisponibles'] ?></span>
-                            </span>
                         </td>
                         <td>
                             <?php if ($estado === 'ACTIVA'): ?>
