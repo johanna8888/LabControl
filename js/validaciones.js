@@ -37,32 +37,34 @@ function inicializarValidacionArchivos() {
  * envía su formulario (operaciones por POST con token CSRF).
  */
 function inicializarConfirmaciones() {
-    document.querySelectorAll('[data-confirmar]').forEach((elemento) => {
-        elemento.addEventListener('click', async (evento) => {
-            const mensaje = elemento.dataset.confirmar || '¿Deseas continuar?';
-            const formulario = elemento.form || null;
+    /* Delegación: también funciona con filas que se cargan al filtrar. */
+    document.addEventListener('click', async (evento) => {
+        const elemento = evento.target.closest('[data-confirmar]');
+        if (!elemento) return;
 
-            if (!window.Swal) {
-                if (!window.confirm(mensaje)) evento.preventDefault();
-                return;
-            }
+        const mensaje = elemento.dataset.confirmar || '¿Deseas continuar?';
+        const formulario = elemento.form || null;
 
-            evento.preventDefault();
-            const resultado = await Swal.fire({
-                icon: 'warning', title: 'Confirmar acción', text: mensaje,
-                showCancelButton: true, confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar',
-                confirmButtonColor: '#0b2340'
-            });
+        if (!window.Swal) {
+            if (!window.confirm(mensaje)) evento.preventDefault();
+            return;
+        }
 
-            if (!resultado.isConfirmed) return;
-
-            if (formulario) {
-                elemento.disabled = true;
-                formulario.submit();
-            } else if (elemento.href) {
-                window.location.href = elemento.href;
-            }
+        evento.preventDefault();
+        const resultado = await Swal.fire({
+            icon: 'warning', title: 'Confirmar acción', text: mensaje,
+            showCancelButton: true, confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#0b2340'
         });
+
+        if (!resultado.isConfirmed) return;
+
+        if (formulario) {
+            elemento.disabled = true;
+            formulario.submit();
+        } else if (elemento.href) {
+            window.location.href = elemento.href;
+        }
     });
 }
 

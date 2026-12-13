@@ -245,8 +245,10 @@ function inicializarAdministracionUbicaciones() {
 
     document.getElementById('abrirModalAgregarUbicacion')?.addEventListener('click', (evento) => abrir(null, evento.currentTarget));
 
-    document.querySelectorAll('.boton-modificar-ubicacion').forEach((boton) => {
-        boton.addEventListener('click', () => abrir({ ...boton.dataset }, boton));
+    /* Delegación: los botones se vuelven a crear al filtrar en tiempo real. */
+    document.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('.boton-modificar-ubicacion');
+        if (boton) abrir({ ...boton.dataset }, boton);
     });
 
     selectTipo.addEventListener('change', () => actualizarCampoSuperior(selectTipo, contenedorSuperior, selectSuperior));
@@ -302,25 +304,33 @@ function inicializarSeleccionEtiquetas() {
     const barra = document.getElementById('barraSeleccionUbicaciones');
     if (!barra) return;
 
-    const contador = document.getElementById('contadorSeleccionUbicaciones');
-    const todas = document.getElementById('seleccionarTodasUbicaciones');
-    const casillas = Array.from(document.querySelectorAll('.seleccion-ubicacion'));
+    /* Las casillas se vuelven a crear al filtrar, por eso se consultan cada vez. */
+    const casillas = () => Array.from(document.querySelectorAll('.seleccion-ubicacion'));
 
     const actualizar = () => {
-        const marcadas = casillas.filter((casilla) => casilla.checked).length;
-        barra.hidden = marcadas === 0;
-        contador.textContent = marcadas === 1 ? '1 seleccionada' : `${marcadas} seleccionadas`;
+        const barraActual = document.getElementById('barraSeleccionUbicaciones');
+        const contador = document.getElementById('contadorSeleccionUbicaciones');
+        const todas = document.getElementById('seleccionarTodasUbicaciones');
+        const lista = casillas();
+        const marcadas = lista.filter((casilla) => casilla.checked).length;
+
+        if (barraActual) barraActual.hidden = marcadas === 0;
+        if (contador) contador.textContent = marcadas === 1 ? '1 seleccionada' : `${marcadas} seleccionadas`;
         if (todas) {
-            todas.checked = marcadas > 0 && marcadas === casillas.length;
-            todas.indeterminate = marcadas > 0 && marcadas < casillas.length;
+            todas.checked = marcadas > 0 && marcadas === lista.length;
+            todas.indeterminate = marcadas > 0 && marcadas < lista.length;
         }
     };
 
-    casillas.forEach((casilla) => casilla.addEventListener('change', actualizar));
-    todas?.addEventListener('change', () => {
-        casillas.forEach((casilla) => { casilla.checked = todas.checked; });
-        actualizar();
+    document.addEventListener('change', (evento) => {
+        if (evento.target.id === 'seleccionarTodasUbicaciones') {
+            casillas().forEach((casilla) => { casilla.checked = evento.target.checked; });
+            actualizar();
+        } else if (evento.target.classList.contains('seleccion-ubicacion')) {
+            actualizar();
+        }
     });
 
+    document.addEventListener('labcontrol:resultados-actualizados', actualizar);
     actualizar();
 }

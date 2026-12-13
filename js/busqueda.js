@@ -50,6 +50,19 @@ function inicializarBusquedaInventario() {
 
         let temporizador = null;
 
+        /* Los filtros de lista también se aplican en cuanto cambian. */
+        formulario.classList.add('filtro-en-vivo');
+        formulario.addEventListener('change', (evento) => {
+            if (!evento.target.matches('select')) return;
+            clearTimeout(temporizador);
+            ejecutarBusquedaInventario(entrada, formulario, tipoInventario, tabla, contenedorPag, 1);
+        });
+        formulario.addEventListener('submit', (evento) => {
+            evento.preventDefault();
+            clearTimeout(temporizador);
+            ejecutarBusquedaInventario(entrada, formulario, tipoInventario, tabla, contenedorPag, 1);
+        });
+
         entrada.addEventListener('input', () => {
             clearTimeout(temporizador);
 
@@ -124,6 +137,17 @@ function ejecutarBusquedaInventario(entrada, formulario, tipo, tabla, contenedor
             if (contenedorPag) {
                 contenedorPag.innerHTML = datos.htmlPaginacion;
             }
+
+            /* La URL conserva los filtros para recargar o compartir la vista. */
+            const filtrosUrl = new URLSearchParams();
+            if (busqueda !== '') filtrosUrl.set('buscar', busqueda);
+            formulario.querySelectorAll('select[name]').forEach((sel) => {
+                if (sel.value !== '') filtrosUrl.set(sel.name, sel.value);
+            });
+            if (pagina > 1) filtrosUrl.set('pagina', pagina);
+            if (new URLSearchParams(window.location.search).get('popup') === '1') filtrosUrl.set('popup', '1');
+            const consulta = filtrosUrl.toString();
+            window.history.replaceState(null, '', window.location.pathname + (consulta ? `?${consulta}` : ''));
         })
         .catch(() => {
             /* Si falla el AJAX, el formulario funciona con envío normal. */

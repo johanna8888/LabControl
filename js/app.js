@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBusquedaInventario();
     inicializarBuscadorEquipos();
     inicializarBuscadoresMultiples();
+    inicializarFiltrosEnVivo();
 
     // Inventario y catálogos.
     inicializarNuevaUbicacion();
@@ -35,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarCamposDanoDevolucion();
 
     // Traslados, historial y códigos QR de ubicaciones.
+    inicializarSelectsBuscables();
     inicializarFormularioTraslado();
     inicializarCorreccionMovimientos();
     inicializarQrUbicacion();

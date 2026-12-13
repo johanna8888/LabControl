@@ -26,11 +26,13 @@
 <?php endif; ?>
 <script src="<?= escaparTexto(urlRecurso('js/popup.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/busqueda.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/filtros.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/danos.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/validaciones.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/ubicaciones.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/inventario.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/responsables.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/select-buscable.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/traslados.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/qr.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/navegacion.js')) ?>"></script>

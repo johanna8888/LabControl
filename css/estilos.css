@@ -997,3 +997,18 @@ td {
 }
 
 
+/* =========================================================
+   FILTROS EN TIEMPO REAL (js/filtros.js y js/busqueda.js)
+   ========================================================= */
+
+/* Con JavaScript los resultados se actualizan al escribir; el botón
+   solo se muestra si el filtrado automático no está disponible. */
+.filtro-en-vivo > button[type="submit"],
+.filtro-en-vivo > .boton[type="submit"] {
+    display: none;
+}
+
+.filtrando > :not(form) {
+    opacity: .55;
+    transition: opacity .15s ease;
+}

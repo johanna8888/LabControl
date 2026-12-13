@@ -146,7 +146,10 @@ function inicializarFormularioTraslado() {
             Array.from(campoDestino.options).forEach((opcion) => {
                 opcion.disabled = Boolean(opcion.value) && opcion.value === claveOrigen(origen.id);
             });
-            if (campoDestino.selectedOptions[0]?.disabled) campoDestino.value = '';
+            if (campoDestino.selectedOptions[0]?.disabled) {
+                campoDestino.value = '';
+                campoDestino.dispatchEvent(new Event('change'));
+            }
         }
 
         bloqueDestino.hidden = false;
@@ -248,37 +251,38 @@ function inicializarFormularioTraslado() {
  * Botón "Corregir" del historial: pide el motivo antes de enviar.
  */
 function inicializarCorreccionMovimientos() {
-    document.querySelectorAll('[data-corregir-movimiento]').forEach((boton) => {
-        boton.addEventListener('click', async (evento) => {
-            evento.preventDefault();
-            const formulario = boton.form;
-            const folio = boton.dataset.corregirMovimiento;
-            let motivo = '';
+    /* Delegación: las filas del historial se recargan al filtrar. */
+    document.addEventListener('click', async (evento) => {
+        const boton = evento.target.closest('[data-corregir-movimiento]');
+        if (!boton) return;
+        evento.preventDefault();
+        const formulario = boton.form;
+        const folio = boton.dataset.corregirMovimiento;
+        let motivo = '';
 
-            if (window.Swal) {
-                const resultado = await Swal.fire({
-                    icon: 'warning',
-                    title: `Corregir ${folio}`,
-                    text: 'Las unidades regresarán a la ubicación anterior. El movimiento original se conserva en el historial.',
-                    input: 'text',
-                    inputLabel: 'Motivo de la corrección',
-                    inputAttributes: { maxlength: '200' },
-                    showCancelButton: true,
-                    confirmButtonText: 'Registrar corrección',
-                    cancelButtonText: 'Cancelar',
-                    confirmButtonColor: '#0b2340',
-                    inputValidator: (valor) => ((valor || '').trim().length < 3 ? 'Escribe al menos 3 caracteres.' : undefined)
-                });
-                if (!resultado.isConfirmed) return;
-                motivo = resultado.value.trim();
-            } else {
-                motivo = (window.prompt(`Motivo de la corrección de ${folio}:`) || '').trim();
-                if (motivo.length < 3) return;
-            }
+        if (window.Swal) {
+            const resultado = await Swal.fire({
+                icon: 'warning',
+                title: `Corregir ${folio}`,
+                text: 'Las unidades regresarán a la ubicación anterior. El movimiento original se conserva en el historial.',
+                input: 'text',
+                inputLabel: 'Motivo de la corrección',
+                inputAttributes: { maxlength: '200' },
+                showCancelButton: true,
+                confirmButtonText: 'Registrar corrección',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#0b2340',
+                inputValidator: (valor) => ((valor || '').trim().length < 3 ? 'Escribe al menos 3 caracteres.' : undefined)
+            });
+            if (!resultado.isConfirmed) return;
+            motivo = resultado.value.trim();
+        } else {
+            motivo = (window.prompt(`Motivo de la corrección de ${folio}:`) || '').trim();
+            if (motivo.length < 3) return;
+        }
 
-            formulario.querySelector('input[name="motivo"]').value = motivo;
-            boton.disabled = true;
-            formulario.submit();
-        });
+        formulario.querySelector('input[name="motivo"]').value = motivo;
+        boton.disabled = true;
+        formulario.submit();
     });
 }
