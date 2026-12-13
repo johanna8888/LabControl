@@ -53,6 +53,9 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - **Buscador escribible** en el formulario de traslado: el artículo y el destino
   se buscan escribiendo nombre, marca, modelo o código, con navegación por
   teclado.
+- Inventario de las gavetas 01 a 04 de Laboratorio de Redes (342 unidades nuevas
+  y 7 equipos existentes trasladados), cargado desde las listas en papel. Ver
+  `docs/INVENTARIO_GAVETAS.md`.
 - Pruebas automáticas de consola: `tests/pruebas_bd.php` (29) y
   `tests/pruebas_movimientos.php` (49).
 
