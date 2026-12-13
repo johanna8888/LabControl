@@ -46,8 +46,10 @@ original.
 
 **Filtros del listado:** texto (nombre, código o descripción), tipo, ubicación
 principal (incluye sus gavetas y cajas), estado y contenido (vacías o con
-artículos). Los conteos muestran disponibles (verde), prestadas (amarillo) y no
-disponibles (rojo); "+N en gavetas/cajas" indica lo que hay en sus dependientes.
+artículos). Los resultados cambian **mientras escribes** o al elegir una
+opción, sin pulsar ningún botón. La columna Unidades muestra el total y
+"+N en gavetas/cajas"; la disponibilidad (disponibles, prestadas y dañadas) se
+consulta en **Ver contenido**.
 
 ## 3. Ver contenido
 
@@ -75,14 +77,15 @@ Se usa el mismo formulario:
   fila): el origen ya está fijo y eliges el destino.
 
 Pasos:
-1. Elige el artículo.
+1. Escribe parte del nombre, la marca o el modelo del artículo y elígelo de la
+   lista (con el ratón o con las flechas y Enter).
 2. Elige el origen; cada opción muestra cuántas unidades hay y cuántas se
    pueden mover.
 3. Las **unidades identificadas** (con serie, inventario o resguardo) se
    marcan una por una. Las **unidades sin identificar** se mueven por cantidad
    y el sistema elige cuáles, primero las disponibles.
-4. Elige el destino (solo ubicaciones activas y distintas del origen) y
-   escribe el motivo.
+4. Escribe el nombre o el código del destino (solo aparecen ubicaciones
+   activas y distintas del origen) y escribe el motivo.
 5. Revisa el resumen y confirma.
 
 Reglas que el servidor vuelve a comprobar al guardar:
@@ -144,7 +147,9 @@ corrigen; para otro cambio registra un traslado nuevo.
 
 ## 8. Búsqueda y filtros del inventario
 
-En **Inventario completo, contable y no contable**:
+En **Inventario completo, contable y no contable** (y también en Historial de
+movimientos, Daños y el historial de Préstamos) los resultados se actualizan
+al escribir o al cambiar un filtro:
 - El buscador también encuentra por código (`UBI-000005`) y por ubicación
   superior: al buscar "Laboratorio de Redes" aparecen también las unidades de
   sus gavetas.

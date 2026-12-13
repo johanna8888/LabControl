@@ -42,6 +42,13 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   reversión documentado y `db/crear_administrador.php` (solo consola).
 - Protección CSRF y mensajes de error seguros en las operaciones nuevas y
   modificadas; `uploads/.htaccess` impide ejecutar scripts subidos.
+- **Filtros en tiempo real:** en Ubicaciones, Historial de movimientos,
+  inventario completo, contable y no contable, Daños y el historial de
+  Préstamos, los resultados se actualizan al escribir o al cambiar una lista,
+  sin pulsar "Filtrar". La URL conserva los filtros.
+- **Buscador escribible** en el formulario de traslado: el artículo y el destino
+  se buscan escribiendo nombre, marca, modelo o código, con navegación por
+  teclado.
 - Pruebas automáticas de consola: `tests/pruebas_bd.php` (29) y
   `tests/pruebas_movimientos.php` (49).
 
@@ -57,10 +64,14 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   `ON DELETE RESTRICT`.
 - `tbl_responsables.idPersona` es único (formaliza la relación 1:1 que el
   código ya suponía).
+- La tabla "Ubicaciones registradas" ya no muestra disponibles, prestadas y no
+  disponibles; ese detalle está en "Ver contenido".
 - CSS y JS se cargan con un parámetro de versión para evitar copias viejas en
   la caché del navegador.
 
 ### Corregido
+- Las ventanas emergentes (Ver detalles, Ver contenido) se mostraban pegadas a
+  la izquierda: una regla de `popups.css` anulaba el centrado.
 - Todos los botones registraban sus eventos dos veces (`navegacion.js`
   repetía el punto de entrada de `app.js`) y enviaban peticiones duplicadas.
 - La ficha del artículo mostraba dos veces la sección "Unidades registradas".

@@ -78,6 +78,11 @@ correcciones, otra vez con 49 de 49.
 | Inventario completo, contable y no contable con los filtros nuevos y búsqueda AJAX por código | Correctos |
 | Búsqueda AJAX con `' OR 1=1 --` y ubicación `1 OR 1=1` | 0 resultados, sin errores |
 | Páginas existentes (inicio, préstamos, uso, daños, fuera de servicio, reportes, CSV, responsables, formulario, ficha) | Responden 200 sin errores PHP |
+| Ventana emergente global (Ver contenido) a 1280 px | Centrada: 80 px a cada lado, 40 px arriba y abajo |
+| Filtro en tiempo real en Ubicaciones (escribir "aula", cambiar el tipo, borrar) | La tabla cambia sin pulsar Filtrar; el foco se queda en el campo; la URL guarda los filtros |
+| Modificar, casillas y Eliminar con confirmación después de filtrar | Funcionan; la confirmación aparece una sola vez |
+| Filtros en tiempo real en Historial, Inventario completo, Daños e historial de Préstamos | Correctos |
+| Buscador escribible en Trasladar ("swit", flechas + Enter, código "ubi-000005", sin coincidencias) | Correcto |
 | Vista móvil 375 px (ubicaciones, contenido, traslado, historial, escaneo, inventario) | Sin desbordamiento horizontal |
 
 Movimientos que quedaron en la base local por estas pruebas (el historial no

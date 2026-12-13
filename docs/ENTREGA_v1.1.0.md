@@ -56,6 +56,8 @@ documentación. Ver `git log v1.0.0..feature/ubicaciones-qr`.
 | `js/qr.js` | Generación, descarga, impresión y escaneo de QR |
 | `js/traslados.js` | Formulario de traslado y corrección de movimientos |
 | `js/etiquetas.js` | Punto de entrada de la hoja de etiquetas |
+| `js/filtros.js` | Filtros en tiempo real de los formularios de búsqueda |
+| `js/select-buscable.js` | Listas desplegables en las que se puede escribir para buscar |
 | `js/vendor/qrcode-generator.js` (MIT), `js/vendor/jsQR.js` (Apache-2.0), `LEEME.md`, `LICENSE-jsQR.txt` | Bibliotecas QR locales |
 | `php/includes/ubicaciones.php` | Lógica de ubicaciones, contenido, traslados y correcciones |
 | `php/modulos/inventario/contenido_ubicacion.php` | Ver contenido |
@@ -83,6 +85,9 @@ documentación. Ver `git log v1.0.0..feature/ubicaciones-qr`.
 | `js/ubicaciones.js` | Modal dinámico, alta rápida con tipo, selección de etiquetas |
 | `js/validaciones.js` | Confirmación que envía formularios POST, envío único, función duplicada eliminada |
 | `js/navegacion.js` | Se quitó el punto de entrada duplicado |
+| `js/busqueda.js` | Los filtros de lista del inventario se aplican al cambiar |
+| `css/popups.css` | Centrado de la ventana emergente global |
+| `css/estilos.css` | Estilos de los filtros en tiempo real |
 
 No se modificaron los módulos de préstamos, devoluciones, daños, reportes ni
 responsables.
