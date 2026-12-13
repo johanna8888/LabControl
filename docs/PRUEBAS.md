@@ -83,6 +83,10 @@ correcciones, otra vez con 49 de 49.
 | Modificar, casillas y Eliminar con confirmación después de filtrar | Funcionan; la confirmación aparece una sola vez |
 | Filtros en tiempo real en Historial, Inventario completo, Daños e historial de Préstamos | Correctos |
 | Buscador escribible en Trasladar ("swit", flechas + Enter, código "ubi-000005", sin coincidencias) | Correcto |
+| Ventana emergente: Ver contenido → Detalles → Editar → Regresar → Regresar | Vuelve a Detalles y luego a Ver contenido sin cerrar; "Regresar" se oculta en la primera pantalla |
+| Ventana emergente: Ver contenido → Trasladar → Regresar | Vuelve a Ver contenido |
+| Submenús de Inventario, Agregar artículo, Ubicaciones e Historial | Solo muestran las opciones de su sección |
+| Historial rediseñado a 1366 px | 5 columnas legibles, filtros en dos filas |
 | Vista móvil 375 px (ubicaciones, contenido, traslado, historial, escaneo, inventario) | Sin desbordamiento horizontal |
 
 Movimientos que quedaron en la base local por estas pruebas (el historial no

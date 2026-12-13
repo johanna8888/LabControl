@@ -1,7 +1,7 @@
 # Guía de uso — Ubicaciones, traslados y QR (v1.1.0)
 
-Todo se encuentra en **Ubicaciones** del menú principal y en el submenú de
-Inventario.
+Todo se encuentra en **Ubicaciones** del menú principal, que tiene dos
+apartados: **Ubicaciones registradas** e **Historial de movimientos**.
 
 ## 1. Tipos de ubicación
 
@@ -58,14 +58,19 @@ Muestra:
 - Resumen: artículos diferentes, unidades, disponibles, prestadas y
   dañadas/no disponibles. En un laboratorio también incluye el total con sus
   gavetas y cajas.
-- Tabla de artículos. "Ver N unidad(es)" despliega cada unidad con su serie,
-  inventario, estado y, si está prestada, a quién.
+- Tabla de artículos con sus cantidades. **Detalles** abre la ficha del
+  artículo (series, estado y, si está prestado, a quién) y **Trasladar** lo
+  mueve a otra ubicación.
 - Las unidades **prestadas** conservan esta ubicación como su lugar asignado,
   pero no están físicamente ahí hasta que se devuelvan.
 - Botones: Asociar artículos, Trasladar artículos, Ver QR, Descargar PNG,
   Imprimir etiqueta e Historial.
 
 También se abre escaneando el QR o desde un enlace `?codigo=UBI-000001`.
+
+**Dentro de la ventana emergente**, "← Regresar" vuelve a la pantalla
+anterior (por ejemplo, de Detalles a Ver contenido) sin cerrar la ventana.
+Solo aparece cuando hay a dónde regresar; la X cierra la ventana.
 
 ## 4. Asociar y trasladar artículos
 
@@ -101,9 +106,9 @@ registra un traslado y aparece un campo opcional para el motivo.
 
 ## 5. Historial de movimientos
 
-**Inventario → Historial de movimientos** muestra folio, fecha, tipo
-(asociación, traslado, retiro o corrección), artículos, cantidad, origen,
-destino, usuario y motivo.
+**Ubicaciones → Historial de movimientos** muestra cada movimiento en una fila:
+tipo, fecha y folio; artículo y cantidad; el recorrido "origen → destino" (al
+pulsar una ubicación se abre su contenido); quién lo registró y el motivo.
 
 Filtros:
 - Artículo, serie o número de inventario.

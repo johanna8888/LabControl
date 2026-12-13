@@ -64,12 +64,21 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   `ON DELETE RESTRICT`.
 - `tbl_responsables.idPersona` es único (formaliza la relación 1:1 que el
   código ya suponía).
+- Submenús más simples: Inventario solo muestra sus tres listados; Ubicaciones
+  solo "Ubicaciones registradas" e "Historial de movimientos"; Agregar artículo
+  ya no repite el submenú de Inventario.
+- "Ver contenido" ya no despliega las unidades (se consultan en Detalles) y la
+  ficha del artículo ya no tiene el botón "Historial de ubicaciones".
 - La tabla "Ubicaciones registradas" ya no muestra disponibles, prestadas y no
   disponibles; ese detalle está en "Ver contenido".
 - CSS y JS se cargan con un parámetro de versión para evitar copias viejas en
   la caché del navegador.
 
 ### Corregido
+- El botón "Regresar" de la ventana emergente la cerraba por completo; ahora
+  vuelve a la pantalla anterior (por ejemplo, de Detalles a Ver contenido).
+- El historial de movimientos se veía apretado (10 columnas): ahora usa 5
+  columnas con el recorrido "origen → destino" y filtros en dos filas.
 - Las ventanas emergentes (Ver detalles, Ver contenido) se mostraban pegadas a
   la izquierda: una regla de `popups.css` anulaba el centrado.
 - Todos los botones registraban sus eventos dos veces (`navegacion.js`
