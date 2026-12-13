@@ -127,13 +127,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 ?>
 
 <?php if (!$esModoPopup): ?>
-<nav class="submenu-modulo" aria-label="Opciones de inventario">
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/completo.php')) ?>">Inventario completo</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/contable.php')) ?>">Inventario contable</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/ubicaciones.php')) ?>">Ubicaciones</a>
-    <a class="activo" href="<?= escaparTexto(construirUrl('php/modulos/inventario/historial_movimientos.php')) ?>">Historial de movimientos</a>
-</nav>
+<?= renderizarSubmenuUbicaciones('historial') ?>
 <?php endif; ?>
 
 <section class="hero">
@@ -144,8 +138,8 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
     </div>
 </section>
 
-<section class="seccion" id="foco-inventario">
-    <form class="filtros-inventario-avanzados filtros-amplios" method="get">
+<section class="seccion">
+    <form class="filtros-historial" method="get">
         <?php if ($esModoPopup): ?><input type="hidden" name="popup" value="1"><?php endif; ?>
         <div class="campo">
             <label for="filtroArticuloHistorial">Artículo, serie o inventario</label>
@@ -189,8 +183,11 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         <button class="boton" type="submit">Filtrar</button>
     </form>
 
-    <p class="texto-suave">
-        <?= $paginacion['totalRegistros'] ?> movimiento(s)
+    <div id="foco-inventario" tabindex="-1"></div>
+
+    <p class="resumen-historial">
+        <?php $total = (int)$paginacion['totalRegistros']; ?>
+        <strong><?= $total ?></strong> <?= $total === 1 ? 'movimiento' : 'movimientos' ?>
         <?php if ($textoArticulo !== '' || $ubicacionFiltro !== '' || $idUsuarioFiltro || $tipoFiltro !== '' || $desde !== '' || $hasta !== ''): ?>
             · <a href="historial_movimientos.php<?= $esModoPopup ? '?popup=1' : '' ?>">Quitar filtros</a>
         <?php endif; ?>
@@ -200,62 +197,70 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         <table class="tabla-historial">
             <thead>
                 <tr>
-                    <th>Folio</th>
-                    <th>Fecha</th>
-                    <th>Tipo</th>
-                    <th>Artículos</th>
-                    <th>Cant.</th>
-                    <th>Origen</th>
-                    <th>Destino</th>
-                    <th>Usuario</th>
-                    <th>Motivo</th>
-                    <th></th>
+                    <th>Movimiento</th>
+                    <th>Artículo</th>
+                    <th>Recorrido</th>
+                    <th>Registró y motivo</th>
+                    <th><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
             <tbody>
             <?php if (!$movimientos): ?>
-                <tr><td colspan="10" class="tabla-vacia">No hay movimientos que coincidan con los filtros.</td></tr>
+                <tr><td colspan="5" class="tabla-vacia">No hay movimientos que coincidan con los filtros.</td></tr>
             <?php else: ?>
                 <?php foreach ($movimientos as $movimiento): ?>
-                    <?php [$nombreTipo, $claseTipo] = $nombresTipo[$movimiento['eTipoMovimiento']]; ?>
+                    <?php
+                    [$nombreTipo, $claseTipo] = $nombresTipo[$movimiento['eTipoMovimiento']];
+                    $cantidad = (int)$movimiento['cantidad'];
+                    $lugares = [
+                        [$movimiento['idOrigen'], rutaUbicacion($movimiento['nombreOrigen'], $movimiento['superiorOrigen'])],
+                        [$movimiento['idDestino'], rutaUbicacion($movimiento['nombreDestino'], $movimiento['superiorDestino'])]
+                    ];
+                    ?>
                     <tr>
-                        <td class="folio-movimiento"><?= escaparTexto($movimiento['vFolioMovimiento']) ?></td>
-                        <td><?= escaparTexto(date('d/m/Y H:i', strtotime($movimiento['dtFechaMovimiento']))) ?></td>
-                        <td>
+                        <td class="celda-movimiento">
                             <span class="etiqueta <?= $claseTipo ?>"><?= escaparTexto($nombreTipo) ?></span>
+                            <span class="fecha-movimiento"><?= escaparTexto(date('d/m/Y · H:i', strtotime($movimiento['dtFechaMovimiento']))) ?></span>
+                            <span class="folio-movimiento"><?= escaparTexto($movimiento['vFolioMovimiento']) ?></span>
                             <?php if ($movimiento['folioCorregido']): ?>
-                                <small class="texto-suave d-block">de <?= escaparTexto($movimiento['folioCorregido']) ?></small>
+                                <span class="nota-movimiento">Corrige el <?= escaparTexto($movimiento['folioCorregido']) ?></span>
                             <?php endif; ?>
                             <?php if ($movimiento['folioCorreccion']): ?>
-                                <small class="texto-suave d-block">Corregido por <?= escaparTexto($movimiento['folioCorreccion']) ?></small>
-                            <?php endif; ?>
-                        </td>
-                        <td><?= escaparTexto($movimiento['articulos'] ?? '—') ?></td>
-                        <td><?= (int)$movimiento['cantidad'] ?></td>
-                        <td>
-                            <?php if ($movimiento['idOrigen']): ?>
-                                <a href="contenido_ubicacion.php?id=<?= (int)$movimiento['idOrigen'] ?><?= $sufijoPopup ?>"><?= escaparTexto(rutaUbicacion($movimiento['nombreOrigen'], $movimiento['superiorOrigen'])) ?></a>
-                            <?php else: ?>
-                                <span class="texto-suave">Sin ubicación</span>
+                                <span class="nota-movimiento">Corregido con el <?= escaparTexto($movimiento['folioCorreccion']) ?></span>
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php if ($movimiento['idDestino']): ?>
-                                <a href="contenido_ubicacion.php?id=<?= (int)$movimiento['idDestino'] ?><?= $sufijoPopup ?>"><?= escaparTexto(rutaUbicacion($movimiento['nombreDestino'], $movimiento['superiorDestino'])) ?></a>
-                            <?php else: ?>
-                                <span class="texto-suave">Sin ubicación</span>
-                            <?php endif; ?>
+                            <strong><?= escaparTexto($movimiento['articulos'] ?? '—') ?></strong>
+                            <span class="texto-suave d-block"><?= $cantidad ?> <?= $cantidad === 1 ? 'unidad' : 'unidades' ?></span>
                         </td>
-                        <td><?= escaparTexto($movimiento['vNombreCompleto'] ?: $movimiento['vUsuario']) ?></td>
-                        <td class="motivo-movimiento"><?= escaparTexto($movimiento['vMotivo']) ?></td>
                         <td>
+                            <div class="recorrido-movimiento">
+                                <?php foreach ($lugares as $posicion => [$idLugar, $nombreLugar]): ?>
+                                    <?php if ($posicion === 1): ?><span class="flecha-recorrido" aria-label="hacia">→</span><?php endif; ?>
+                                    <?php if ($idLugar): ?>
+                                        <a class="lugar-recorrido" href="contenido_ubicacion.php?id=<?= (int)$idLugar ?><?= $sufijoPopup ?>"
+                                           <?= $esModoPopup ? '' : 'data-popup-url="contenido_ubicacion.php?id=' . (int)$idLugar . '"' ?>>
+                                            <?= escaparTexto($nombreLugar) ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="lugar-recorrido sin-lugar">Sin ubicación</span>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        </td>
+                        <td>
+                            <strong><?= escaparTexto($movimiento['vNombreCompleto'] ?: $movimiento['vUsuario']) ?></strong>
+                            <span class="motivo-movimiento"><?= escaparTexto($movimiento['vMotivo']) ?></span>
+                        </td>
+                        <td class="celda-accion-historial">
                             <?php if ($movimiento['eTipoMovimiento'] !== 'CORRECCION' && !$movimiento['folioCorreccion']): ?>
                                 <form method="post" action="corregir_movimiento.php" class="form-en-linea">
                                     <?= campoCsrf() ?>
                                     <input type="hidden" name="id" value="<?= (int)$movimiento['idMovimiento'] ?>">
                                     <input type="hidden" name="motivo" value="">
                                     <input type="hidden" name="retorno" value="<?= escaparTexto(http_build_query($_GET)) ?>">
-                                    <button type="submit" class="boton boton-secundario" data-corregir-movimiento="<?= escaparTexto($movimiento['vFolioMovimiento']) ?>">
+                                    <button type="submit" class="boton boton-secundario" data-corregir-movimiento="<?= escaparTexto($movimiento['vFolioMovimiento']) ?>"
+                                            title="Regresa las unidades a donde estaban antes de este movimiento">
                                         Corregir
                                     </button>
                                 </form>
