@@ -227,38 +227,8 @@ function inicializarAdministracionResponsables() {
 }
 
 
-/* =========================================================
-   PUNTO DE ENTRADA ÚNICO
-   ========================================================= */
-
-document.addEventListener('DOMContentLoaded', () => {
-    aplicarModoPopup();
-    inicializarPopupGlobal();
-    inicializarBotonRegresarPopup();
-    inicializarMensajesSweetAlert();
-    inicializarMensajesPopup();
-    registrarListenersPopup(document);
-
-    inicializarBusquedaTabla();
-    inicializarBusquedaInventario();
-    inicializarBuscadorEquipos();
-    inicializarBuscadoresMultiples();
-    inicializarNuevaUbicacion();
-    inicializarNuevoResponsable();
-    inicializarAdministracionUbicaciones();
-    inicializarAdministracionResponsables();
-    inicializarGaleriaArticulo();
-    inicializarEditorImagenesArticulo();
-    inicializarRegistroLoteInventario();
-
-    inicializarCamposOrigenDano();
-    inicializarCamposDanoDevolucion();
-
-    inicializarValidacionArchivos();
-    inicializarConfirmaciones();
-});
-
-
+/* El punto de entrada único es js/app.js: aquí no se inicializa nada,
+   para no registrar dos veces los mismos eventos. */
 
 
 /* =========================================================
