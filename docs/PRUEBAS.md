@@ -90,6 +90,8 @@ correcciones, otra vez con 49 de 49.
 | Paginación en Ver contenido (16 artículos) | 2 páginas (10 + 6) con ‹ › y "1–10 de 16"; acciones en una línea |
 | Paginación en Ubicaciones (tamaño 3 solo para la prueba) + "seleccionar todas" + filtro en vivo | Selecciona solo la página visible; al filtrar se vuelve a paginar |
 | Responsables, Préstamos activos, Uso de equipos y ficha del artículo | Cargan sin errores; Préstamos y Uso no tienen registros en la base local, así que su paginación no se vio |
+| Cerrar la ventana emergente después de una operación (página con aviso de éxito) | La página de atrás se recarga y muestra la Gaveta 01 con 1 unidad |
+| Cerrar la ventana después de solo consultar (Ver contenido → Detalles) | No se recarga |
 | Vista móvil 375 px (ubicaciones, contenido, traslado, historial, escaneo, inventario) | Sin desbordamiento horizontal |
 
 Movimientos que quedaron en la base local por estas pruebas (el historial no

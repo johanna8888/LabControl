@@ -72,7 +72,9 @@ También se abre escaneando el QR o desde un enlace `?codigo=UBI-000001`.
 
 **Dentro de la ventana emergente**, "← Regresar" vuelve a la pantalla
 anterior (por ejemplo, de Detalles a Ver contenido) sin cerrar la ventana.
-Solo aparece cuando hay a dónde regresar; la X cierra la ventana.
+Solo aparece cuando hay a dónde regresar; la X cierra la ventana. Si dentro de
+la ventana guardaste o trasladaste algo, al cerrarla la página de atrás se
+actualiza sola con los datos nuevos.
 
 ## 4. Asociar y trasladar artículos
 

@@ -81,6 +81,11 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
   la caché del navegador.
 
 ### Corregido
+- Después de trasladar, guardar o corregir dentro de una ventana emergente, la
+  página de atrás seguía mostrando los datos anteriores (por ejemplo, 0 unidades
+  en una gaveta que ya tenía 1). Ahora se actualiza al cerrar la ventana; si
+  solo se consultó, no se recarga. Al usar "Atrás" del navegador también se
+  piden los datos de nuevo.
 - El botón "Regresar" de la ventana emergente la cerraba por completo; ahora
   vuelve a la pantalla anterior (por ejemplo, de Detalles a Ver contenido).
 - El historial de movimientos se veía apretado (10 columnas): ahora usa 5
