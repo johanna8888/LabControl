@@ -23,7 +23,10 @@ $consulta = $conexion->prepare("
         unidad.vNumeroResguardo,
         responsable.vNombreResponsable,
         estado.vNombreEstado,
+        ubicacion.idUbicacion,
         ubicacion.vNombreUbicacion,
+        ubicacion.vCodigoUbicacion,
+        superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion,
         unidad.vObservaciones,
         unidad.vRutaImagen,
         unidad.eDisponibilidad,
@@ -35,6 +38,7 @@ $consulta = $conexion->prepare("
     LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
     LEFT JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
     LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+    LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
     WHERE {$condicion} AND unidad.bActivo = 1
     ORDER BY unidad.idUnidadInventario ASC
     LIMIT 1
@@ -53,7 +57,7 @@ if (!$imagenesArticulo && !empty($articulo['vRutaImagen'])) $imagenesArticulo[] 
 
 $prestamoActivo = null;
 if ($articulo['eDisponibilidad'] === 'PRESTADO') {
-    $q=$conexion->prepare("SELECT vNombrePersona,eTipoPersona,vIdentificador,dtFechaPrestamo,vFolioPrestamo FROM tbl_prestamos WHERE idUnidadInventario=? AND eEstadoPrestamo='ACTIVO' ORDER BY dtFechaPrestamo DESC LIMIT 1");
+    $q=$conexion->prepare("SELECT vNombrePersona,eTipoPersona,vIdentificador,dtFechaPrestamo,vFolioPrestamo FROM tbl_prestamos WHERE idUnidadInventario=? AND eEstadoPrestamo IN ('ACTIVO','ATRASADO') ORDER BY dtFechaPrestamo DESC LIMIT 1");
     $q->execute([(int)$articulo['idUnidadInventario']]); $prestamoActivo=$q->fetch() ?: null;
 }
 $q=$conexion->prepare("SELECT eOrigenReporte,vNombrePersona,eTipoPersona,vIdentificador,vMotivo,vDetalle,dtFechaReporte FROM tbl_reportes_dano WHERE idUnidadInventario=? AND eEstadoReporte='ABIERTO' ORDER BY dtFechaReporte DESC LIMIT 1");
@@ -68,10 +72,14 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
             unidad.vNumeroInventario,
             unidad.vNumeroResguardo,
             unidad.eDisponibilidad,
-            estado.vNombreEstado
+            estado.vNombreEstado,
+            ubicacion.vNombreUbicacion,
+            superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion
         FROM tbl_unidades_inventario unidad
         LEFT JOIN tbl_estados_fisicos estado
             ON estado.idEstadoFisico = unidad.idEstadoFisico
+        LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
         WHERE unidad.idArticulo = ?
           AND unidad.bActivo = 1
         ORDER BY unidad.idUnidadInventario
@@ -79,6 +87,10 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
     $qUnidades->execute([$idArticulo]);
     $unidadesContables = $qUnidades->fetchAll();
 }
+
+/* Distribución del artículo entre ubicaciones (todas sus unidades). */
+$distribucionArticulo = consultarDistribucionArticulo($conexion, (int)$articulo['idArticulo']);
+$sufijoPopup = $esModoPopup ? '&popup=1' : '';
 
 ?>
 
@@ -92,55 +104,6 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
 
 <section class="ficha-articulo">
     <aside class="ficha-imagen">
-        
-<?php if ($unidadesContables): ?>
-<section class="seccion seccion-unidades-contables">
-    <div class="cabecera-seccion-inline">
-        <div>
-            <h2>Unidades registradas</h2>
-            <p><?= count($unidadesContables) ?> unidad(es) forman parte de este artículo contable.</p>
-        </div>
-    </div>
-
-    <div class="tabla-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th>Unidad</th>
-                    <th>Serie</th>
-                    <th>No. inventario</th>
-                    <th>No. resguardo</th>
-                    <th>Estado</th>
-                    <th>Disponibilidad</th>
-                    <th>Detalle</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($unidadesContables as $indiceUnidad => $unidadContable): ?>
-                <tr>
-                    <td><?= $indiceUnidad + 1 ?></td>
-                    <td><?= escaparTexto($unidadContable['vNumeroSerie'] ?: '—') ?></td>
-                    <td><?= escaparTexto($unidadContable['vNumeroInventario'] ?: '—') ?></td>
-                    <td><?= escaparTexto($unidadContable['vNumeroResguardo'] ?: '—') ?></td>
-                    <td><?= escaparTexto($unidadContable['vNombreEstado'] ?: '—') ?></td>
-                    <td><?= escaparTexto($unidadContable['eDisponibilidad']) ?></td>
-                    <td>
-                        <a
-                            class="boton boton-secundario"
-                            href="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
-                            data-popup-url="detalle.php?idUnidad=<?= (int)$unidadContable['idUnidadInventario'] ?>"
-                        >
-                            Ver unidad
-                        </a>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</section>
-<?php endif; ?>
-
 <?php if ($imagenesArticulo): ?>
             <button type="button" class="boton-imagen-principal" data-abrir-galeria="0" aria-label="Ver imágenes en grande">
                 <img class="imagen-articulo" src="<?= escaparTexto(construirUrl($imagenesArticulo[0])) ?>" alt="Imagen del artículo">
@@ -211,8 +174,15 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
             </div>
 
             <div class="ficha-dato">
-                <strong>Ubicación</strong>
-                <?= escaparTexto($articulo['vNombreUbicacion'] ?: '—') ?>
+                <strong>Ubicación<?= $idArticulo && count($distribucionArticulo) > 1 ? ' (primera unidad)' : '' ?></strong>
+                <?php if ($articulo['idUbicacion']): ?>
+                    <a href="contenido_ubicacion.php?id=<?= (int)$articulo['idUbicacion'] ?><?= $sufijoPopup ?>">
+                        <?= escaparTexto(rutaUbicacion($articulo['vNombreUbicacion'], $articulo['vNombreSuperiorUbicacion'])) ?>
+                    </a>
+                    <code class="codigo-ubicacion"><?= escaparTexto($articulo['vCodigoUbicacion']) ?></code>
+                <?php else: ?>
+                    Sin ubicación
+                <?php endif; ?>
             </div>
 
             <div class="ficha-dato">
@@ -281,20 +251,70 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
         </div>
         <?php endif; ?>
 
-        <?php if ($idUnidad): ?>
-            <div class="ficha-acciones">
+        <div class="ficha-acciones">
+            <?php if ($idUnidad): ?>
                 <a
                     class="boton"
-                    href="formulario.php?id=<?= (int)$articulo['idUnidadInventario'] ?><?= $esModoPopup ? '&popup=1' : '' ?>"
+                    href="formulario.php?id=<?= (int)$articulo['idUnidadInventario'] ?><?= $sufijoPopup ?>"
                 >
                     Editar artículo
                 </a>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+            <a class="boton boton-secundario"
+               href="trasladar.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= $idUnidad && $articulo['idUbicacion'] ? '&origen=' . (int)$articulo['idUbicacion'] : '' ?><?= $sufijoPopup ?>">
+                Trasladar
+            </a>
+            <a class="boton boton-secundario" href="historial_movimientos.php?articulo=<?= urlencode($articulo['vNombre']) ?><?= $sufijoPopup ?>">
+                Historial de ubicaciones
+            </a>
+        </div>
     </div>
 </section>
 
+<?php if ($distribucionArticulo): ?>
+<section class="seccion">
+    <div class="cabecera-seccion-inline">
+        <div>
+            <h2>Distribución por ubicación</h2>
+            <p>Dónde se encuentran las unidades de este artículo. La suma coincide con el total del inventario.</p>
+        </div>
+    </div>
 
+    <div class="tabla-responsive">
+        <table>
+            <thead>
+                <tr><th>Ubicación</th><th>Unidades</th><th>Disponibles</th><th>Prestadas</th><th>No disponibles</th><th></th></tr>
+            </thead>
+            <tbody>
+            <?php foreach ($distribucionArticulo as $fila): ?>
+                <tr>
+                    <td>
+                        <?php if ($fila['idUbicacion']): ?>
+                            <a href="contenido_ubicacion.php?id=<?= (int)$fila['idUbicacion'] ?><?= $sufijoPopup ?>"><?= escaparTexto(rutaUbicacion($fila['vNombreUbicacion'], $fila['vNombreSuperior'])) ?></a>
+                            <code class="codigo-ubicacion"><?= escaparTexto($fila['vCodigoUbicacion']) ?></code>
+                        <?php else: ?>
+                            <span class="texto-suave">Sin ubicación</span>
+                        <?php endif; ?>
+                    </td>
+                    <td><strong><?= (int)$fila['total'] ?></strong></td>
+                    <td><span class="etiqueta etiqueta-verde"><?= (int)$fila['disponibles'] ?></span></td>
+                    <td><span class="etiqueta etiqueta-amarilla"><?= (int)$fila['prestadas'] ?></span></td>
+                    <td><span class="etiqueta etiqueta-roja"><?= (int)$fila['noDisponibles'] ?></span></td>
+                    <td>
+                        <?php if ((int)$fila['total'] > (int)$fila['prestadas']): ?>
+                            <a class="boton boton-secundario"
+                               href="trasladar.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= $fila['idUbicacion'] ? '&origen=' . (int)$fila['idUbicacion'] : '' ?><?= $sufijoPopup ?>">
+                                <?= $fila['idUbicacion'] ? 'Trasladar' : 'Asignar ubicación' ?>
+                            </a>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php endif; ?>
 
 <?php if ($unidadesContables): ?>
 <section class="seccion seccion-unidades-contables">
@@ -313,6 +333,7 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
                     <th>Serie</th>
                     <th>No. inventario</th>
                     <th>No. resguardo</th>
+                    <th>Ubicación</th>
                     <th>Estado</th>
                     <th>Disponibilidad</th>
                     <th>Detalle</th>
@@ -325,6 +346,7 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
                     <td><?= escaparTexto($unidadContable['vNumeroSerie'] ?: '—') ?></td>
                     <td><?= escaparTexto($unidadContable['vNumeroInventario'] ?: '—') ?></td>
                     <td><?= escaparTexto($unidadContable['vNumeroResguardo'] ?: '—') ?></td>
+                    <td><?= escaparTexto(rutaUbicacion($unidadContable['vNombreUbicacion'], $unidadContable['vNombreSuperiorUbicacion']) ?: 'Sin ubicación') ?></td>
                     <td><?= escaparTexto($unidadContable['vNombreEstado'] ?: '—') ?></td>
                     <td><?= escaparTexto($unidadContable['eDisponibilidad']) ?></td>
                     <td>

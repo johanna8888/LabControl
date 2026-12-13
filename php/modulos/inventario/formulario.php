@@ -15,7 +15,13 @@ if ($idUnidad) {
     $articulo = $consulta->fetch();
 }
 
-$ubicaciones = $conexion->query("SELECT * FROM tbl_ubicaciones WHERE bActivo = 1 ORDER BY vNombreUbicacion")->fetchAll();
+$ubicaciones = consultarUbicacionesParaSelect($conexion);
+$idUbicacionActual = isset($articulo['idUbicacion']) ? (int)$articulo['idUbicacion'] : null;
+$ubicacionActualInactiva = null;
+if ($idUbicacionActual && !in_array($idUbicacionActual, array_map('intval', array_column($ubicaciones, 'idUbicacion')), true)) {
+    $ubicacionActualInactiva = obtenerUbicacion($conexion, $idUbicacionActual);
+}
+$ubicacionesPrincipales = array_values(array_filter($ubicaciones, fn($ubicacion) => $ubicacion['idUbicacionPadre'] === null));
 $responsables = $conexion->query("
     SELECT
         responsable.idResponsable,
@@ -56,6 +62,7 @@ if ($idUnidad) {
 
 <section class="seccion">
 <form class="formulario" action="guardar.php" method="post" enctype="multipart/form-data">
+    <?= campoCsrf() ?>
     <input type="hidden" name="idUnidad" value="<?= $articulo ? (int)$articulo['idUnidadInventario'] : '' ?>">
     <?php if ($esModoPopup): ?>
         <input type="hidden" name="popup" value="1">
@@ -161,15 +168,24 @@ if ($idUnidad) {
             <label for="ubicacionArticuloSelect">Ubicación actual</label>
             <select id="ubicacionArticuloSelect" name="idUbicacion">
                 <option value="">Sin ubicación</option>
-                <?php foreach ($ubicaciones as $ubicacion): ?>
-                    <option value="<?= (int)$ubicacion['idUbicacion'] ?>" <?= (int)($articulo['idUbicacion'] ?? 0) === (int)$ubicacion['idUbicacion'] ? 'selected' : '' ?>>
-                        <?= escaparTexto($ubicacion['vNombreUbicacion']) ?>
+                <?php if ($ubicacionActualInactiva): ?>
+                    <option value="<?= $idUbicacionActual ?>" selected>
+                        <?= escaparTexto(rutaUbicacion($ubicacionActualInactiva['vNombreUbicacion'], $ubicacionActualInactiva['vNombreSuperior']) . ' (inactiva)') ?>
                     </option>
-                <?php endforeach; ?>
+                <?php endif; ?>
+                <?= renderizarOpcionesUbicacion($ubicaciones, $idUbicacionActual) ?>
                 <option value="OTRA">+ Otra ubicación...</option>
             </select>
-            <small>Indica dónde se encuentra físicamente el artículo.</small>
+            <small>Puede ser directamente el laboratorio, aula o almacén; las gavetas y cajas son opcionales.</small>
         </div>
+
+        <?php if ($articulo): ?>
+            <div class="campo" id="campoMotivoCambioUbicacion" data-ubicacion-inicial="<?= $idUbicacionActual ?: '' ?>" hidden>
+                <label for="motivoCambioUbicacion">Motivo del cambio de ubicación <span class="texto-opcional">(opcional)</span></label>
+                <input id="motivoCambioUbicacion" name="motivoCambioUbicacion" type="text" maxlength="255" autocomplete="off"
+                       placeholder="Se guardará en el historial de movimientos">
+            </div>
+        <?php endif; ?>
 
         <div class="campo">
             <label for="responsableArticuloSelect">Responsable del artículo</label>
@@ -320,20 +336,42 @@ if ($idUnidad) {
 
         <p class="modal-ubicacion-descripcion">
             Registra una ubicación nueva para usarla inmediatamente en este artículo.
-            No se permiten nombres duplicados.
+            El nombre no puede repetirse dentro de la misma ubicación.
         </p>
 
-        <div class="campo">
-            <label for="nombreNuevaUbicacion">Nombre de la ubicación</label>
-            <input
-                id="nombreNuevaUbicacion"
-                type="text"
-                maxlength="120"
-                autocomplete="off"
-                placeholder="Ej. Laboratorio de Redes"
-            >
-            <small>Escribe entre 2 y 120 caracteres.</small>
-        </div>
+        <form id="formNuevaUbicacion" class="formulario-grid formulario-ubicacion" novalidate>
+            <div class="campo">
+                <label for="tipoNuevaUbicacion">Tipo de ubicación</label>
+                <select id="tipoNuevaUbicacion" name="tipo">
+                    <?php foreach (TIPOS_UBICACION as $clave => $nombreTipo): ?>
+                        <option value="<?= $clave ?>"><?= escaparTexto($nombreTipo) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="campo" id="campoSuperiorNuevaUbicacion" hidden>
+                <label for="superiorNuevaUbicacion">¿Dónde se encuentra?</label>
+                <select id="superiorNuevaUbicacion" name="idSuperior">
+                    <option value="">Selecciona...</option>
+                    <?php foreach ($ubicacionesPrincipales as $principal): ?>
+                        <option value="<?= (int)$principal['idUbicacion'] ?>" data-tipo="<?= escaparTexto($principal['eTipoUbicacion']) ?>">
+                            <?= escaparTexto($principal['vNombreUbicacion'] . ' (' . nombreTipoUbicacion($principal['eTipoUbicacion']) . ')') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="campo campo-completo">
+                <label for="nombreNuevaUbicacion">Nombre de la ubicación</label>
+                <input id="nombreNuevaUbicacion" name="nombre" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Laboratorio de Redes">
+                <small>Escribe entre 2 y 120 caracteres.</small>
+            </div>
+
+            <div class="campo campo-completo">
+                <label for="descripcionNuevaUbicacion">Descripción de la posición <span class="texto-opcional">(opcional)</span></label>
+                <input id="descripcionNuevaUbicacion" name="descripcion" type="text" maxlength="255" autocomplete="off" placeholder="Ej. Caja encima de la Gaveta 03">
+            </div>
+        </form>
 
         <p id="mensajeNuevaUbicacion" class="mensaje-modal-ubicacion" aria-live="polite"></p>
 
