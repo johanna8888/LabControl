@@ -415,8 +415,56 @@ function inicializarMensajesSweetAlert() {
 }
 
 
+/**
+ * Botón "Regresar" de la ventana emergente.
+ * Recuerda las pantallas abiertas dentro de la ventana (por ejemplo,
+ * Ver contenido → Detalles → Editar) y regresa a la anterior. En la primera
+ * pantalla no hay a dónde regresar: el botón se oculta y queda la X.
+ */
 function inicializarBotonRegresarPopup() {
-    const popup=document.getElementById('popupGlobal'), iframe=document.getElementById('popupIframe'), boton=document.getElementById('popupRegresar');
-    if(!popup||!iframe||!boton) return;
-    boton.addEventListener('click',()=>{ try{ const ruta=iframe.contentWindow.location.pathname; if(ruta.includes('/editar.php')||ruta.includes('/formulario.php')){iframe.contentWindow.history.back();return;} }catch(_){ } cerrarPopup(); });
+    const popup = document.getElementById('popupGlobal');
+    const iframe = document.getElementById('popupIframe');
+    const boton = document.getElementById('popupRegresar');
+    if (!popup || !iframe || !boton) return;
+
+    let pantallas = [];
+
+    /* Los avisos (mensaje, tipo) no cuentan como pantallas distintas. */
+    const normalizar = (href) => {
+        const url = new URL(href);
+        url.searchParams.delete('mensaje');
+        url.searchParams.delete('tipo');
+        url.hash = '';
+        return url.toString();
+    };
+
+    const actualizarBoton = () => { boton.hidden = pantallas.length <= 1; };
+
+    iframe.addEventListener('load', () => {
+        let href = '';
+        try { href = iframe.contentWindow.location.href; } catch (_) { href = ''; }
+
+        if (!href || href === 'about:blank') {
+            pantallas = [];
+        } else {
+            const actual = normalizar(href);
+            const posicion = pantallas.lastIndexOf(actual);
+            /* Si ya se había visitado (por ejemplo, al volver después de guardar),
+               se descartan las pantallas posteriores; si no, se agrega. */
+            if (posicion >= 0) pantallas = pantallas.slice(0, posicion + 1);
+            else pantallas.push(actual);
+        }
+        actualizarBoton();
+    });
+
+    boton.addEventListener('click', () => {
+        if (pantallas.length <= 1) {
+            cerrarPopup();
+            return;
+        }
+        pantallas.pop();
+        iframe.contentWindow.location.replace(pantallas[pantallas.length - 1]);
+    });
+
+    actualizarBoton();
 }
