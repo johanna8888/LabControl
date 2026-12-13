@@ -24,12 +24,18 @@ function abrirPopup(urlOriginal) {
 
 /**
  * Cierra el popup global y limpia el iframe.
+ * Si dentro de la ventana se completó una operación (guardar, trasladar,
+ * corregir…), recarga la página de atrás para que muestre los datos nuevos.
+ * Con { recargar: false } no recarga (quien llama se encarga).
  */
-function cerrarPopup() {
+function cerrarPopup(opciones = {}) {
     const popup  = document.getElementById('popupGlobal');
     const iframe = document.getElementById('popupIframe');
 
     if (!popup) return;
+
+    const recargar = opciones.recargar !== false && popup.dataset.huboCambios === '1';
+    delete popup.dataset.huboCambios;
 
     popup.classList.remove('abierto');
     popup.setAttribute('aria-hidden', 'true');
@@ -37,6 +43,10 @@ function cerrarPopup() {
 
     if (iframe) {
         iframe.src = 'about:blank';
+    }
+
+    if (recargar) {
+        window.location.reload();
     }
 }
 
@@ -336,9 +346,9 @@ function inicializarMensajesPopup() {
     window.addEventListener('message', (evento) => {
         const dato = evento.data;
         if (dato === 'cerrar-popup') cerrarPopup();
-        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup(); window.location.reload(); }
+        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup({ recargar: false }); window.location.reload(); }
         if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
-            cerrarPopup();
+            cerrarPopup({ recargar: false });
             if (window.Swal && dato.mensaje) {
                 Swal.fire({icon:'success', title:'Operación realizada', text:dato.mensaje, confirmButtonText:'Aceptar'})
                     .then(() => window.location.reload());
@@ -447,6 +457,12 @@ function inicializarBotonRegresarPopup() {
         if (!href || href === 'about:blank') {
             pantallas = [];
         } else {
+            /* Una página con aviso de éxito indica que se guardó algo. */
+            const parametros = new URL(href).searchParams;
+            if (parametros.get('mensaje') && parametros.get('tipo') !== 'error') {
+                popup.dataset.huboCambios = '1';
+            }
+
             const actual = normalizar(href);
             const posicion = pantallas.lastIndexOf(actual);
             /* Si ya se había visitado (por ejemplo, al volver después de guardar),
@@ -467,4 +483,15 @@ function inicializarBotonRegresarPopup() {
     });
 
     actualizarBoton();
+}
+
+
+/**
+ * Si el navegador muestra una página guardada en su caché al usar "Atrás",
+ * se vuelve a pedir al servidor para no mostrar datos viejos.
+ */
+function inicializarRecargaAlVolver() {
+    window.addEventListener('pageshow', (evento) => {
+        if (evento.persisted) window.location.reload();
+    });
 }

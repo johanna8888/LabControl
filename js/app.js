@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarModoPopup();
     inicializarPopupGlobal();
     inicializarBotonRegresarPopup();
+    inicializarRecargaAlVolver();
     inicializarMensajesSweetAlert();
     inicializarMensajesPopup();
     registrarListenersPopup(document);
