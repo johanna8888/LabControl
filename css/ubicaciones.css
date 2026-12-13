@@ -298,6 +298,11 @@
     margin-top: 14px;
 }
 
+/* Solo se muestra si el artículo tiene unidades sin identificador en el origen. */
+.cantidad-sin-identificar[hidden] {
+    display: none;
+}
+
 .cantidad-sin-identificar input {
     width: 120px;
 }
