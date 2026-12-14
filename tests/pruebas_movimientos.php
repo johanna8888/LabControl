@@ -78,7 +78,7 @@ comprobar('Al renombrar, el código no cambia', $renombrada['codigo'] === $gavet
 echo PHP_EOL . '== Asociación y traslado ==' . PHP_EOL;
 
 $cables = crearArticuloPrueba($pdo, "Cable prueba {$sufijo}", 'CONTABLE', 10);
-$switch = crearArticuloPrueba($pdo, "Switch prueba {$sufijo}", 'CONTABLE', 0, ["SW-A-{$sufijo}", "SW-B-{$sufijo}", "SW-C-{$sufijo}"]);
+$switch = crearArticuloPrueba($pdo, "Switch prueba {$sufijo}", 'NO_CONTABLE', 0, ["SW-A-{$sufijo}", "SW-B-{$sufijo}", "SW-C-{$sufijo}"]);
 
 $asignacion = ejecutarMovimientoUbicacion($pdo, [
     'idArticulo' => $cables['id'], 'idOrigen' => null, 'idDestino' => $laboratorio['id'],
