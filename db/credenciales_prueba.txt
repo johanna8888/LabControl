@@ -1,0 +1,3 @@
+# Cuenta de PRUEBAS local creada por Claude Code (13-12-2026). No versionar.
+usuario=admin_pruebas
+contrasena=Prueba-f5d633bafb05
