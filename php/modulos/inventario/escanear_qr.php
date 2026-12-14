@@ -35,7 +35,7 @@ require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
             <form id="formCodigoManual" class="formulario-grid" autocomplete="off">
                 <div class="campo campo-completo">
                     <label for="codigoManual">Código de ubicación</label>
-                    <input id="codigoManual" name="codigo" type="text" maxlength="40" placeholder="UBI-000001" inputmode="text"
+                    <input id="codigoManual" name="codigo" type="text" maxlength="2048" placeholder="UBI-000001" inputmode="text"
                            autocapitalize="characters" spellcheck="false">
                 </div>
                 <button class="boton" type="submit">Buscar ubicación</button>

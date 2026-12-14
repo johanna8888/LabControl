@@ -34,7 +34,7 @@ try {
             foreach ($registros as $articulo) {
                 $htmlFilas .= '<tr>';
                 $htmlFilas .= '<td>' . escaparTexto($articulo['vNombre']) . '</td>';
-                $htmlFilas .= '<td>' . escaparTexto($articulo['vMarcaModelo'] ?: '—') . '</td>';
+                $htmlFilas .= '<td>' . escaparTexto($articulo['vMarcaModelo'] ?: '—') . (!empty($articulo['serieGrupo']) ? '<small class="texto-suave d-block">Serie: '.escaparTexto($articulo['serieGrupo']).'</small>' : '') . '</td>';
                 $htmlFilas .= '<td>' . escaparTexto($articulo['ubicaciones'] ?: 'Sin ubicación') . '</td>';
                 $htmlFilas .= '<td>' . (int)$articulo['totalUnidades'] . '</td>';
                 $htmlFilas .= '<td><span class="etiqueta etiqueta-verde">' . (int)$articulo['totalDisponibles'] . '</span></td>';
@@ -71,17 +71,10 @@ try {
 
         $htmlFilas = '';
         if (empty($registros)) {
-            $htmlFilas = '<tr><td colspan="4" style="text-align:center; padding: 26px; color: var(--texto-suave);">No se encontraron artículos con los criterios seleccionados.</td></tr>';
+            $htmlFilas = '<tr><td colspan="5" style="text-align:center; padding: 26px; color: var(--texto-suave);">No se encontraron artículos con los criterios seleccionados.</td></tr>';
         } else {
             foreach ($registros as $unidad) {
-                $estadoVisual = $unidad['eDisponibilidad'];
-                $claseEtiqueta = $estadoVisual === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla';
-                $htmlFilas .= '<tr>';
-                $htmlFilas .= '<td>' . escaparTexto($unidad['vNombre']) . '</td>';
-                $htmlFilas .= '<td>' . escaparTexto(textoUbicacionListado($unidad)) . '</td>';
-                $htmlFilas .= '<td><span class="etiqueta ' . $claseEtiqueta . '">' . escaparTexto($estadoVisual) . '</span></td>';
-                $htmlFilas .= '<td><a class="boton boton-secundario" href="detalle.php?idUnidad=' . (int)$unidad['idUnidadInventario'] . '" data-popup-url="detalle.php?idUnidad=' . (int)$unidad['idUnidadInventario'] . '">Ver detalles</a></td>';
-                $htmlFilas .= '</tr>';
+                $htmlFilas .= renderizarFilaInventarioCompleto($unidad);
             }
         }
 

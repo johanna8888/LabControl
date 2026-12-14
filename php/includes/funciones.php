@@ -100,24 +100,25 @@ function renderizarPaginacion(
         return '';
     }
 
-    $parametrosActuales = !empty($parametrosBase) ? $parametrosBase : $_GET;
+    $parametrosActuales = $parametrosBase ?: $_GET;
     unset($parametrosActuales['pagina']);
-
-    
-
+    $paginaActual = max(1, min($paginaActual, $totalPaginas));
+    $inicio = max(1, min($paginaActual - 1, $totalPaginas - 2));
+    $paginas = array_unique(array_merge([1, $totalPaginas], range($inicio, min($inicio + 2, $totalPaginas))));
+    sort($paginas);
+    $enlace = function ($pagina, $texto, $etiqueta) use ($parametrosActuales, $ancla) {
+        $url = '?' . http_build_query(array_merge($parametrosActuales, ['pagina' => $pagina])) . ($ancla ? '#' . rawurlencode($ancla) : '');
+        return '<a href="' . escaparTexto($url) . '" data-pagina="' . $pagina . '" aria-label="' . escaparTexto($etiqueta) . '">' . $texto . '</a>';
+    };
     $html = '<nav class="paginacion" aria-label="Paginación">';
-
-    for ($pagina = 1; $pagina <= $totalPaginas; $pagina++) {
-        $parametros = array_merge($parametrosActuales, ['pagina' => $pagina]);
-        $url = '?' . http_build_query($parametros) . '#foco-inventario';
-
-        if ($pagina === $paginaActual) {
-            $html .= '<span class="actual" aria-current="page">' . $pagina . '</span>';
-        } else {
-            $html .= '<a href="' . escaparTexto($url) . '" data-pagina="' . $pagina . '">' . $pagina . '</a>';
-        }
+    $html .= $paginaActual > 1 ? $enlace($paginaActual - 1, '‹', 'Página anterior') : '<span class="deshabilitado" aria-disabled="true" aria-label="Página anterior">‹</span>';
+    $anterior = 0;
+    foreach ($paginas as $pagina) {
+        if ($pagina - $anterior > 1) $html .= '<span class="separador-paginacion" aria-hidden="true">…</span>';
+        $html .= $pagina === $paginaActual ? '<span class="actual" aria-current="page">' . $pagina . '</span>' : $enlace($pagina, $pagina, 'Página ' . $pagina);
+        $anterior = $pagina;
     }
-
+    $html .= $paginaActual < $totalPaginas ? $enlace($paginaActual + 1, '›', 'Página siguiente') : '<span class="deshabilitado" aria-disabled="true" aria-label="Página siguiente">›</span>';
     return $html . '</nav>';
 }
 
@@ -248,9 +249,9 @@ function aplicarFiltrosInventario(array $filtros, array &$condiciones, array &$p
             articulo.vNombre LIKE ? OR articulo.vMarcaModelo LIKE ? OR unidad.vNumeroSerie LIKE ?
             OR unidad.vNumeroInventario LIKE ? OR unidad.vNumeroResguardo LIKE ?
             OR ubicacion.vNombreUbicacion LIKE ? OR ubicacion.vCodigoUbicacion LIKE ?
-            OR superiorUbicacion.vNombreUbicacion LIKE ? OR responsable.vNombreResponsable LIKE ?
+            OR superiorUbicacion.vNombreUbicacion LIKE ? OR responsable.vNombreResponsable LIKE ? OR articuloCaja.vNombre LIKE ?
         )";
-        for ($indice = 0; $indice < 9; $indice++) {
+        for ($indice = 0; $indice < 10; $indice++) {
             $parametros[] = "%{$busqueda}%";
         }
     }
@@ -301,8 +302,8 @@ function leerFiltrosInventario(): array
 }
 
 /**
- * Texto de distribución por ubicación de varios artículos, por ejemplo:
- * "Laboratorio L1 / Gaveta 01 (5) · Almacén (2) · Sin ubicación (1)".
+ * Resumen de ubicaciones de varios artículos, sin repetir cantidades:
+ * "Laboratorio L1 / Gaveta 01 · Almacén · Sin ubicación".
  */
 function consultarResumenDistribucion(PDO $conexion, array $idsArticulos): array
 {
@@ -313,13 +314,15 @@ function consultarResumenDistribucion(PDO $conexion, array $idsArticulos): array
 
     $marcas = implode(',', array_fill(0, count($idsArticulos), '?'));
     $consulta = $conexion->prepare("
-        SELECT unidad.idArticulo, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion AS vNombreSuperior,
-               COUNT(*) AS total
+        SELECT unidad.idArticulo, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion AS vNombreSuperior, articuloCaja.vNombre AS vNombreCaja
         FROM tbl_unidades_inventario unidad
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         WHERE unidad.bActivo = 1 AND unidad.idArticulo IN ({$marcas})
-        GROUP BY unidad.idArticulo, unidad.idUbicacion, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion
+        GROUP BY unidad.idArticulo, unidad.idUbicacion, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion, articuloCaja.vNombre
         ORDER BY unidad.idArticulo, unidad.idUbicacion IS NULL, COALESCE(superiorUbicacion.vNombreUbicacion, ubicacion.vNombreUbicacion), ubicacion.vNombreUbicacion
     ");
     $consulta->execute($idsArticulos);
@@ -329,7 +332,8 @@ function consultarResumenDistribucion(PDO $conexion, array $idsArticulos): array
         $nombre = $fila['vNombreUbicacion'] === null
             ? 'Sin ubicación'
             : ($fila['vNombreSuperior'] ? $fila['vNombreSuperior'] . ' / ' . $fila['vNombreUbicacion'] : $fila['vNombreUbicacion']);
-        $resumen[(int)$fila['idArticulo']][] = $nombre . ' (' . (int)$fila['total'] . ')';
+        if (!empty($fila['vNombreCaja'])) $nombre .= ' / ' . $fila['vNombreCaja'];
+        $resumen[(int)$fila['idArticulo']][] = $nombre;
     }
 
     return array_map(fn($partes) => implode(' · ', $partes), $resumen);
@@ -362,25 +366,30 @@ function consultarInventarioCompleto(
         INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}";
 
-    $consultaTotal = $conexion->prepare('SELECT COUNT(*) ' . $sqlBase);
+    // Una fila por artículo contable o por unidad no contable, antes de paginar.
+    $grupo = "articulo.idArticulo, CASE WHEN articulo.eTipoInventario='CONTABLE' THEN 0 ELSE unidad.idUnidadInventario END";
+    $consultaTotal = $conexion->prepare("SELECT COUNT(*) FROM (SELECT 1 {$sqlBase} GROUP BY {$grupo}) grupos");
     $consultaTotal->execute($parametros);
     $paginacion = calcularPaginacion((int)$consultaTotal->fetchColumn(), $paginaActual, $porPagina);
-
     $consulta = $conexion->prepare("SELECT
-            unidad.idUnidadInventario, articulo.vNombre, ubicacion.vNombreUbicacion,
-            ubicacion.vCodigoUbicacion, superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion,
-            unidad.eDisponibilidad, estado.vNombreEstado,
-            EXISTS(SELECT 1 FROM tbl_reportes_dano rd
-                   WHERE rd.idUnidadInventario=unidad.idUnidadInventario
-                     AND rd.eEstadoReporte='ABIERTO') AS tieneDanoAbierto
+        MIN(unidad.idUnidadInventario) AS idUnidadInventario, articulo.idArticulo,
+        articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario, MAX(unidad.vNumeroSerie) AS serieGrupo,
+        GROUP_CONCAT(DISTINCT CONCAT(CONCAT(CASE WHEN superiorUbicacion.vNombreUbicacion IS NOT NULL THEN CONCAT(superiorUbicacion.vNombreUbicacion, ' / ') ELSE '' END, COALESCE(ubicacion.vNombreUbicacion, 'Sin ubicación')), CASE WHEN articuloCaja.vNombre IS NOT NULL THEN CONCAT(' / ', articuloCaja.vNombre) ELSE '' END) SEPARATOR ' · ') AS ubicaciones,
+        COUNT(*) AS totalUnidades, SUM(unidad.eDisponibilidad='DISPONIBLE') AS totalDisponibles,
+        SUM(unidad.eDisponibilidad='PRESTADO') AS totalPrestadas,
+        SUM(unidad.eDisponibilidad='NO_DISPONIBLE') AS totalNoDisponibles,
+        MIN(unidad.eDisponibilidad) AS eDisponibilidad
         {$sqlBase}
-        ORDER BY articulo.vNombre ASC, unidad.idUnidadInventario ASC
+        GROUP BY {$grupo}, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
+        ORDER BY articulo.vNombre, articulo.idArticulo, MIN(unidad.idUnidadInventario)
         LIMIT {$paginacion['porPagina']} OFFSET {$paginacion['desplazamiento']}");
     $consulta->execute($parametros);
-
     return ['registros'=>$consulta->fetchAll(), 'paginacion'=>$paginacion];
 }
 
@@ -412,6 +421,9 @@ function consultarInventarioContable(
         INNER JOIN tbl_unidades_inventario unidad ON unidad.idArticulo = articulo.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
     ");
@@ -425,13 +437,17 @@ function consultarInventarioContable(
             articulo.idArticulo,
             articulo.vNombre,
             articulo.vMarcaModelo,
-            GROUP_CONCAT(DISTINCT ubicacion.vNombreUbicacion ORDER BY ubicacion.vNombreUbicacion SEPARATOR ', ') AS ubicaciones,
+            MAX(unidad.vNumeroSerie) AS serieGrupo,
+            GROUP_CONCAT(DISTINCT CONCAT(CONCAT(CASE WHEN superiorUbicacion.vNombreUbicacion IS NOT NULL THEN CONCAT(superiorUbicacion.vNombreUbicacion, ' / ') ELSE '' END, COALESCE(ubicacion.vNombreUbicacion, 'Sin ubicación')), CASE WHEN articuloCaja.vNombre IS NOT NULL THEN CONCAT(' / ', articuloCaja.vNombre) ELSE '' END) SEPARATOR ' · ') AS ubicaciones,
             COUNT(unidad.idUnidadInventario) AS totalUnidades,
             SUM(unidad.eDisponibilidad = 'DISPONIBLE') AS totalDisponibles
         FROM tbl_articulos articulo
         INNER JOIN tbl_unidades_inventario unidad ON unidad.idArticulo = articulo.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
         GROUP BY articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo
@@ -441,13 +457,6 @@ function consultarInventarioContable(
     ");
     $consulta->execute($parametros);
     $registros = $consulta->fetchAll();
-
-    /* Distribución completa del artículo: "L1 / Gaveta 01 (5) · Almacén (2)". */
-    $distribucion = consultarResumenDistribucion($conexion, array_column($registros, 'idArticulo'));
-    foreach ($registros as &$registro) {
-        $registro['ubicaciones'] = $distribucion[(int)$registro['idArticulo']] ?? '';
-    }
-    unset($registro);
 
     return [
         'registros'  => $registros,
@@ -483,6 +492,9 @@ function consultarInventarioNoContable(
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
     ");
@@ -498,11 +510,15 @@ function consultarInventarioNoContable(
             ubicacion.vNombreUbicacion,
             ubicacion.vCodigoUbicacion,
             superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion,
+            articuloCaja.vNombre AS vNombreCaja,
             unidad.eDisponibilidad
         FROM tbl_unidades_inventario unidad
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
         LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
         ORDER BY articulo.vNombre ASC, unidad.idUnidadInventario ASC
@@ -678,4 +694,26 @@ function asociarPersonaConResponsable(PDO $conexion, int $idPersona, string $nom
     $insertar->execute([$nombrePersona, $idPersona]);
 
     return (int)$conexion->lastInsertId();
+}
+
+/** Fila compartida por el inventario completo y su búsqueda AJAX. */
+function renderizarFilaInventarioCompleto(array $u): string {
+    $contable = $u['eTipoInventario'] === 'CONTABLE';
+    $url = 'detalle.php?' . ($contable ? 'idArticulo=' . (int)$u['idArticulo'] : 'idUnidad=' . (int)$u['idUnidadInventario']);
+    $nombre = escaparTexto($u['vNombre']);
+    if ($u['vMarcaModelo']) $nombre .= '<br><small>' . escaparTexto($u['vMarcaModelo']) . '</small>';
+    if (!empty($u['serieGrupo'])) $nombre .= '<br><small>Serie: ' . escaparTexto($u['serieGrupo']) . '</small>';
+    // Mostrar un único estado: disponible si queda alguna unidad disponible.
+    // Los conteos detallados se conservan en la ficha del artículo.
+    $disponibilidad = $contable
+        ? ((int)$u['totalDisponibles'] > 0 ? 'DISPONIBLE' : ((int)$u['totalPrestadas'] > 0 ? 'PRESTADO' : 'NO_DISPONIBLE'))
+        : $u['eDisponibilidad'];
+    $etiquetas = [
+        'DISPONIBLE' => ['etiqueta-verde', 'Disponible'],
+        'PRESTADO' => ['etiqueta-amarilla', 'Prestado'],
+        'NO_DISPONIBLE' => ['etiqueta-roja', 'No disponible'],
+    ];
+    [$clase, $texto] = $etiquetas[$disponibilidad] ?? $etiquetas['NO_DISPONIBLE'];
+    $estado = '<span class="etiqueta ' . $clase . '">' . $texto . '</span>';
+    return '<tr><td>' . $nombre . '</td><td>' . escaparTexto($u['ubicaciones']) . '</td><td>' . (int)$u['totalUnidades'] . '</td><td>' . $estado . '</td><td><a class="boton boton-secundario" href="' . $url . '" data-popup-url="' . $url . '">Ver detalles</a></td></tr>';
 }

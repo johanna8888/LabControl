@@ -649,3 +649,126 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+
+-- LabControl: reclasificación conservadora. Ejecutar en una copia respaldada y sin usuarios conectados.
+-- No elimina unidades ni registros históricos. El modelo se toma del campo marca/modelo existente.
+DELIMITER $$
+DROP PROCEDURE IF EXISTS lc_reclasificar_inventario$$
+CREATE PROCEDURE lc_reclasificar_inventario()
+BEGIN
+    DECLARE fin INT DEFAULT 0;
+    DECLARE unidad, anterior, destino, cantidad INT UNSIGNED;
+    DECLARE nombre, modelo VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE serie VARCHAR(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE tipo, tipoAnterior VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE activo TINYINT;
+    DECLARE fecha DATETIME;
+    DECLARE cur CURSOR FOR SELECT u.idUnidadInventario, u.idArticulo, a.vNombre, a.vMarcaModelo, u.vNumeroSerie, a.eTipoInventario, a.bActivo, a.dtFechaRegistro FROM tbl_unidades_inventario u JOIN tbl_articulos a ON a.idArticulo=u.idArticulo WHERE u.bActivo=1 AND a.bActivo=1 ORDER BY u.idUnidadInventario;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET fin=1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+    START TRANSACTION;
+    OPEN cur;
+    bucle: LOOP
+        FETCH cur INTO unidad, anterior, nombre, modelo, serie, tipoAnterior, activo, fecha;
+        IF fin=1 THEN LEAVE bucle; END IF;
+        SET tipo=IF(COALESCE(TRIM(serie),'')='' AND COALESCE(TRIM(modelo),'')<>'' AND LOWER(TRIM(modelo)) NOT REGEXP '^(n/?a|s/?m|sin modelo|no aplica|desconocido|generico|genérico|benq|cisco|epson|honor|ic network|intellinet|kenwood|lenovo|linksys|optronics|panduit|qian|sony|tp[- ]link|transcend|ubiquiti|[-.]+)$','CONTABLE','NO_CONTABLE');
+        SET destino=NULL;
+        IF tipo='CONTABLE' THEN
+            SELECT MIN(a.idArticulo) INTO destino FROM tbl_articulos a WHERE a.bActivo=1 AND a.eTipoInventario='CONTABLE' AND LOWER(TRIM(a.vNombre))=LOWER(TRIM(nombre)) AND LOWER(TRIM(a.vMarcaModelo))=LOWER(TRIM(modelo)) AND NOT EXISTS (SELECT 1 FROM tbl_unidades_inventario u WHERE u.idArticulo=a.idArticulo AND COALESCE(TRIM(u.vNumeroSerie),'')<>'');
+        ELSE
+            SELECT COUNT(*) INTO cantidad FROM tbl_unidades_inventario WHERE idArticulo=anterior;
+            IF cantidad=1 AND tipoAnterior='NO_CONTABLE' THEN SET destino=anterior; END IF;
+        END IF;
+        IF destino IS NULL THEN
+            INSERT INTO tbl_articulos(vNombre,vMarcaModelo,eTipoInventario,bActivo,dtFechaRegistro) VALUES(nombre,modelo,tipo,activo,fecha);
+            SET destino=LAST_INSERT_ID();
+        END IF;
+        IF destino<>anterior THEN UPDATE tbl_unidades_inventario SET idArticulo=destino WHERE idUnidadInventario=unidad; END IF;
+    END LOOP;
+    CLOSE cur;
+    COMMIT;
+END$$
+DELIMITER ;
+CALL lc_reclasificar_inventario();
+DROP PROCEDURE lc_reclasificar_inventario;
+-- Ejecutar una vez, después de 002. No elimina ni renumera unidades.
+CREATE TABLE tbl_componentes_unidad (
+ idUnidadHija INT UNSIGNED NOT NULL PRIMARY KEY,
+ idUnidadPadre INT UNSIGNED NOT NULL,
+ dtFechaRegistro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY idx_componente_padre (idUnidadPadre),
+ CONSTRAINT fk_componente_hija FOREIGN KEY (idUnidadHija) REFERENCES tbl_unidades_inventario(idUnidadInventario) ON DELETE RESTRICT,
+ CONSTRAINT fk_componente_padre FOREIGN KEY (idUnidadPadre) REFERENCES tbl_unidades_inventario(idUnidadInventario) ON DELETE RESTRICT,
+ CONSTRAINT chk_componente_distinto CHECK (idUnidadHija <> idUnidadPadre)
+) ENGINE=InnoDB;
+DELIMITER $$
+CREATE TRIGGER trg_componente_insertar BEFORE INSERT ON tbl_componentes_unidad FOR EACH ROW
+BEGIN
+ IF EXISTS (SELECT 1 FROM tbl_componentes_unidad WHERE idUnidadHija=NEW.idUnidadPadre OR idUnidadPadre=NEW.idUnidadHija) THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='No se permite anidar contenedores.';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM tbl_unidades_inventario p JOIN tbl_unidades_inventario h ON h.idUnidadInventario=NEW.idUnidadHija WHERE p.idUnidadInventario=NEW.idUnidadPadre AND p.bActivo=1 AND h.bActivo=1 AND p.idUbicacion <=> h.idUbicacion AND p.eDisponibilidad='DISPONIBLE' AND h.eDisponibilidad='DISPONIBLE') THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Las unidades deben estar activas, disponibles y en la misma ubicación.';
+ END IF;
+END$$
+CREATE TRIGGER trg_componente_no_editar BEFORE UPDATE ON tbl_componentes_unidad FOR EACH ROW
+BEGIN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Retire la asociación antes de cambiarla.';
+END$$
+CREATE TRIGGER trg_componente_proteger_baja BEFORE UPDATE ON tbl_unidades_inventario FOR EACH ROW
+BEGIN
+ IF NEW.bActivo=0 AND OLD.bActivo=1 AND EXISTS (SELECT 1 FROM tbl_componentes_unidad WHERE idUnidadPadre=OLD.idUnidadInventario OR idUnidadHija=OLD.idUnidadInventario) THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Retire las asociaciones de componentes antes de dar de baja.';
+ END IF;
+END$$
+DELIMITER ;
+-- Vincular registros existentes solo cuando coinciden sus identificadores y notas.
+INSERT INTO tbl_componentes_unidad(idUnidadPadre,idUnidadHija)
+SELECT p.idUnidadInventario,h.idUnidadInventario FROM tbl_unidades_inventario p JOIN tbl_articulos a ON a.idArticulo=p.idArticulo JOIN tbl_unidades_inventario h ON h.idUbicacion=p.idUbicacion WHERE p.idUnidadInventario=337 AND a.vNombre='Caja de herramientas (roja)' AND h.idUnidadInventario BETWEEN 338 AND 372 AND h.vObservaciones LIKE 'Dentro de la caja de herramientas roja.%' AND p.bActivo=1 AND h.bActivo=1 AND p.eDisponibilidad='DISPONIBLE' AND h.eDisponibilidad='DISPONIBLE';
+INSERT INTO tbl_componentes_unidad(idUnidadPadre,idUnidadHija)
+SELECT p.idUnidadInventario,h.idUnidadInventario FROM tbl_unidades_inventario p JOIN tbl_articulos a ON a.idArticulo=p.idArticulo JOIN tbl_unidades_inventario h ON h.idUbicacion=p.idUbicacion WHERE p.idUnidadInventario=253 AND a.vNombre='Caja de jacks' AND h.idUnidadInventario BETWEEN 254 AND 256 AND h.vObservaciones LIKE 'Dentro de la caja de jacks Optronics.%' AND p.bActivo=1 AND h.bActivo=1 AND p.eDisponibilidad='DISPONIBLE' AND h.eDisponibilidad='DISPONIBLE';
+
+-- LabControl: agrupación sin serie, incluso sin modelo. Ejecutar en una copia respaldada y sin usuarios conectados.
+-- No elimina unidades ni registros históricos. El modelo se toma del campo marca/modelo existente.
+DELIMITER $$
+DROP PROCEDURE IF EXISTS lc_reclasificar_sin_serie$$
+CREATE PROCEDURE lc_reclasificar_sin_serie()
+BEGIN
+    DECLARE fin INT DEFAULT 0;
+    DECLARE unidad, anterior, destino, cantidad INT UNSIGNED;
+    DECLARE nombre, modelo VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE serie VARCHAR(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE tipo, tipoAnterior VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DECLARE activo TINYINT;
+    DECLARE fecha DATETIME;
+    DECLARE cur CURSOR FOR SELECT u.idUnidadInventario, u.idArticulo, a.vNombre, a.vMarcaModelo, u.vNumeroSerie, a.eTipoInventario, a.bActivo, a.dtFechaRegistro FROM tbl_unidades_inventario u JOIN tbl_articulos a ON a.idArticulo=u.idArticulo WHERE u.bActivo=1 AND a.bActivo=1 ORDER BY u.idUnidadInventario;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET fin=1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+    START TRANSACTION;
+    OPEN cur;
+    bucle: LOOP
+        FETCH cur INTO unidad, anterior, nombre, modelo, serie, tipoAnterior, activo, fecha;
+        IF fin=1 THEN LEAVE bucle; END IF;
+        SET tipo=IF(COALESCE(TRIM(serie),'')='','CONTABLE','NO_CONTABLE');
+        SET destino=NULL;
+        IF tipo='CONTABLE' THEN
+            SELECT MIN(a.idArticulo) INTO destino FROM tbl_articulos a WHERE a.bActivo=1 AND a.eTipoInventario='CONTABLE' AND LOWER(TRIM(a.vNombre)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(nombre)) COLLATE utf8mb4_unicode_ci AND LOWER(TRIM(COALESCE(a.vMarcaModelo,''))) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(COALESCE(modelo,''))) COLLATE utf8mb4_unicode_ci AND NOT EXISTS (SELECT 1 FROM tbl_unidades_inventario u WHERE u.idArticulo=a.idArticulo AND COALESCE(TRIM(u.vNumeroSerie),'')<>'');
+        ELSE
+            SELECT COUNT(*) INTO cantidad FROM tbl_unidades_inventario WHERE idArticulo=anterior;
+            IF cantidad=1 AND tipoAnterior='NO_CONTABLE' THEN SET destino=anterior; END IF;
+        END IF;
+        IF destino IS NULL THEN
+            INSERT INTO tbl_articulos(vNombre,vMarcaModelo,eTipoInventario,bActivo,dtFechaRegistro) VALUES(nombre,modelo,tipo,activo,fecha);
+            SET destino=LAST_INSERT_ID();
+        END IF;
+        IF destino<>anterior THEN
+            UPDATE tbl_unidades_inventario SET idArticulo=destino WHERE idUnidadInventario=unidad;
+            UPDATE tbl_articulos SET bActivo=0 WHERE idArticulo=anterior AND NOT EXISTS (SELECT 1 FROM tbl_unidades_inventario WHERE idArticulo=anterior);
+        END IF;
+    END LOOP;
+    CLOSE cur;
+    COMMIT;
+END$$
+DELIMITER ;
+CALL lc_reclasificar_sin_serie();
+DROP PROCEDURE lc_reclasificar_sin_serie;

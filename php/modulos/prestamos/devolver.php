@@ -11,7 +11,7 @@ $consulta = $conexion->prepare("
     FROM tbl_prestamos prestamo
     INNER JOIN tbl_unidades_inventario unidad ON unidad.idUnidadInventario = prestamo.idUnidadInventario
     INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
-    WHERE prestamo.idPrestamo = ? AND prestamo.eEstadoPrestamo = 'ACTIVO'
+    WHERE prestamo.idPrestamo = ? AND prestamo.eEstadoPrestamo IN ('ACTIVO','ATRASADO')
 ");
 $consulta->execute([$idPrestamo]);
 $prestamo = $consulta->fetch();
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 eEstadoPrestamo = 'DEVUELTO',
                 vObservacionesDevolucion = ?,
                 vRutaEvidenciaDevolucion = ?
-            WHERE idPrestamo = ?
+            WHERE idPrestamo = ? AND eEstadoPrestamo IN ('ACTIVO','ATRASADO')
         ")->execute([
             $observaciones ?: null,
             $rutaEvidenciaDevolucion,

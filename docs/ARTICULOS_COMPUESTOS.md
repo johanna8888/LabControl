@@ -1,0 +1,11 @@
+# Artículos compuestos — versión candidata
+
+Instalar después de la actualización de paginación/clasificación (002). Hacer respaldo y aplicar `db/migraciones/003_articulos_compuestos.sql` una sola vez sobre una copia de pruebas. No importar el SQL completo sobre una base con datos.
+
+En Inventario > Agregar/Editar artículo, abrir Contenido del artículo. Seleccionar unidades existentes de la misma ubicación o crear componentes nuevos sin serie (para componentes serializados, registrar individualmente primero). Las cajas con contenido deben registrarse una por una. Se conserva la identificación de cada unidad. Al editar, deseleccionar un componente lo desvincula, no lo elimina. El detalle muestra los componentes y el vínculo al contenedor. La consulta de ubicación/QR conserva su listado habitual y permite llegar al detalle; no se ha reemplazado por una tabla desplegable general. Los traslados y préstamos del contenedor incluyen sus componentes; el traslado individual exige desvincular antes. Los préstamos parciales de componentes conservan el mecanismo existente. La devolución sigue siendo por unidad/folio, sin checklist especial. Solo un nivel de composición. El código no incorpora un registro estructurado de componentes esperados/faltantes ni historial de cambios de composición.
+
+La migración vincula los 35 componentes existentes de la caja roja y 3 de la caja Optronics si coinciden las notas, IDs, ubicación y disponibilidad. No cambia las gavetas ni las cantidades dudosas de las fotografías; no reparte arbitrariamente las dos cajas de electrónica. El mini pelacables faltante permanece en observaciones. No crea los cables de consola a partir de la nota sin verificar inventario. No se han añadido muebles ni estantes.
+
+Cardinalidad: unidad padre 1 a 0..N componentes; unidad hija 0..1 padre, implementada con PK hija y dos FK a unidades. El modelo original artículo-unidades 1:N y ubicación-unidades 1:N se conserva. No hay duplicación de unidades para representar contenido. Restricciones de baja y asociación; la aplicación limita anidación y valida disponibilidad. No se ha probado concurrencia ni ejecución MySQL.
+
+Pruebas pendientes: migración MySQL, formulario, préstamo completo y parcial, devoluciones, daños, traslado completo, QR, cambio de contenido y concurrencia. Se verificó sintaxis PHP y JS, no ejecución funcional.

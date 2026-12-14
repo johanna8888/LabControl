@@ -109,7 +109,6 @@ $hayFiltros = $busqueda !== '' || $tipoFiltro !== '' || $idPrincipalFiltro || $e
             <p>Las gavetas y cajas aparecen debajo de la ubicación que las contiene. Usa “Ver contenido” para ver la disponibilidad de los artículos.</p>
         </div>
         <div class="acciones-tabla">
-            <a class="boton boton-secundario" href="escanear_qr.php">Escanear QR</a>
             <button type="button" class="boton" id="abrirModalAgregarUbicacion">Agregar ubicación</button>
         </div>
     </div>

@@ -1035,3 +1035,13 @@ td {
     color: var(--texto-suave);
     font-size: .9rem;
 }
+
+/* Paginación compacta compartida. */
+.paginacion { align-items: center; justify-content: center; }
+.paginacion .separador-paginacion { min-width: 0; padding: 4px; border: 0; background: transparent; }
+.paginacion .deshabilitado { opacity: .4; cursor: default; }
+.paginacion a:focus-visible { outline: 2px solid var(--azul-800); outline-offset: 2px; }
+.paginacion-tabla .resumen-paginacion { margin-left: 0; }
+@media(max-width:480px) { .paginacion { gap: 4px; } .paginacion a, .paginacion span { min-width: 30px; padding: 6px; } }
+
+.paginacion[hidden], table[data-paginar] tr[hidden], #identificadoresLote[hidden] { display: none !important; }

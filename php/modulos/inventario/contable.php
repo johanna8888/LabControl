@@ -84,7 +84,7 @@ $paginacion = $resultado['paginacion'];
                 <?php foreach ($articulos as $articulo): ?>
                     <tr>
                         <td><?= escaparTexto($articulo['vNombre']) ?></td>
-                        <td><?= escaparTexto($articulo['vMarcaModelo'] ?: '—') ?></td>
+                        <td><?= escaparTexto($articulo['vMarcaModelo'] ?: '—') ?><?php if (!empty($articulo['serieGrupo'])): ?><small class="texto-suave d-block">Serie: <?= escaparTexto($articulo['serieGrupo']) ?></small><?php endif; ?></td>
                         <td><?= escaparTexto($articulo['ubicaciones'] ?: 'Sin ubicación') ?></td>
                         <td><?= (int)$articulo['totalUnidades'] ?></td>
                         <td><span class="etiqueta etiqueta-verde"><?= (int)$articulo['totalDisponibles'] ?></span></td>

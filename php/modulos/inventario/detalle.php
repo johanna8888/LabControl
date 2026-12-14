@@ -63,19 +63,25 @@ if ($articulo['eDisponibilidad'] === 'PRESTADO') {
 $q=$conexion->prepare("SELECT eOrigenReporte,vNombrePersona,eTipoPersona,vIdentificador,vMotivo,vDetalle,dtFechaReporte FROM tbl_reportes_dano WHERE idUnidadInventario=? AND eEstadoReporte='ABIERTO' ORDER BY dtFechaReporte DESC LIMIT 1");
 $q->execute([(int)$articulo['idUnidadInventario']]); $danoActivo=$q->fetch() ?: null;
 
+require_once dirname(__DIR__, 2) . '/includes/componentes.php';
 $unidadesContables = [];
 if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
     $qUnidades = $conexion->prepare("
         SELECT
             unidad.idUnidadInventario,
+            unidad.idUbicacion,
             unidad.vNumeroSerie,
             unidad.vNumeroInventario,
             unidad.vNumeroResguardo,
+            unidad.vObservaciones,
+            unidad.bPermitePrestamo,
+            responsable.vNombreResponsable,
             unidad.eDisponibilidad,
             estado.vNombreEstado,
             ubicacion.vNombreUbicacion,
             superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion
         FROM tbl_unidades_inventario unidad
+        LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         LEFT JOIN tbl_estados_fisicos estado
             ON estado.idEstadoFisico = unidad.idEstadoFisico
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
@@ -88,6 +94,27 @@ if ($idArticulo && $articulo['eTipoInventario'] === 'CONTABLE') {
     $unidadesContables = $qUnidades->fetchAll();
 }
 
+// Consultar todos los préstamos vigentes del grupo, no solo la unidad de referencia.
+$prestamosGrupo = [];
+if ($unidadesContables) {
+    $qPrestamosGrupo = $conexion->prepare("
+        SELECT p.vFolioPrestamo, p.vNombrePersona, p.eTipoPersona,
+               p.vIdentificador, MIN(p.dtFechaPrestamo) AS dtFechaPrestamo,
+               COUNT(DISTINCT p.idUnidadInventario) AS cantidad
+        FROM tbl_prestamos p
+        INNER JOIN tbl_unidades_inventario u ON u.idUnidadInventario = p.idUnidadInventario
+        WHERE u.idArticulo = ? AND u.bActivo = 1
+          AND p.eEstadoPrestamo IN ('ACTIVO', 'ATRASADO')
+        GROUP BY p.vFolioPrestamo, p.vNombrePersona, p.eTipoPersona, p.vIdentificador,
+                 CASE WHEN p.vFolioPrestamo IS NULL OR p.vFolioPrestamo = '' THEN p.idPrestamo ELSE 0 END
+        ORDER BY dtFechaPrestamo DESC, p.vNombrePersona
+    ");
+    $qPrestamosGrupo->execute([(int)$articulo['idArticulo']]);
+    $prestamosGrupo = $qPrestamosGrupo->fetchAll();
+}
+$cantidadPrestadaGrupo = count(array_filter($unidadesContables, fn($u) => $u['eDisponibilidad'] === 'PRESTADO'));
+
+$mostrarIdentificadas = array_filter($unidadesContables, fn($u) => trim((string)$u['vNumeroInventario']) !== '' || trim((string)$u['vNumeroResguardo']) !== '');
 /* Distribución del artículo entre ubicaciones (todas sus unidades). */
 $distribucionArticulo = consultarDistribucionArticulo($conexion, (int)$articulo['idArticulo']);
 $sufijoPopup = $esModoPopup ? '&popup=1' : '';
@@ -101,6 +128,16 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         <p>Consulta la información completa del artículo, su uso y sus reportes de daño.</p>
     </div>
 </section>
+
+<?php
+$idsConsulta = $unidadesContables ? array_column($unidadesContables, 'idUnidadInventario') : [$articulo['idUnidadInventario']];
+$cajasVisuales = consultarCajasVisuales($conexion,$idsConsulta);
+$qPadre=$conexion->prepare('SELECT DISTINCT c.idUnidadPadre,a.vNombre FROM tbl_componentes_unidad c JOIN tbl_unidades_inventario u ON u.idUnidadInventario=c.idUnidadPadre JOIN tbl_articulos a ON a.idArticulo=u.idArticulo WHERE c.idUnidadHija IN ('.implode(',',array_fill(0,count($idsConsulta),'?')).') AND u.bActivo=1 ORDER BY a.vNombre,c.idUnidadPadre');
+$qPadre->execute($idsConsulta); $padres=$qPadre->fetchAll();
+?>
+<?php if($padres): ?><section class="seccion"><h2>Cajas o kits que contienen este artículo</h2><?php foreach($padres as $padre): ?><p><a class="boton boton-secundario" href="detalle.php?idUnidad=<?= (int)$padre['idUnidadPadre'] ?><?= $sufijoPopup ?>"><?= escaparTexto($padre['vNombre']) ?> · #<?= (int)$padre['idUnidadPadre'] ?></a></p><?php endforeach; ?></section><?php endif; ?>
+<?php $mostrarAccesoCaja=(bool)$unidadesContables; require dirname(__DIR__,2).'/includes/vista_contenido_cajas.php'; ?>
+<script src="<?= escaparTexto(urlRecurso('js/filtro-contenido.js')) ?>"></script>
 
 <section class="ficha-articulo">
     <aside class="ficha-imagen">
@@ -142,11 +179,30 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         }
         ?>
 
+        <?php if (!$unidadesContables): ?>
         <div class="estado-principal-articulo">
             <span class="estado-principal-titulo">Estado actual</span>
             <span class="etiqueta <?= $claseEstadoPrincipal ?>"><?= escaparTexto($estadoPrincipal) ?></span>
         </div>
 
+        <?php endif; ?>
+        <?php if ($unidadesContables): ?>
+        <div class="resumen-detalle-contable">
+            <strong><?= count($unidadesContables) ?> unidades registradas</strong>
+            <span><?= count(array_filter($unidadesContables, fn($u) => $u['eDisponibilidad'] === 'DISPONIBLE')) ?> disponibles</span>
+            <span><?= $cantidadPrestadaGrupo ?> prestadas</span>
+            <span><?= count(array_filter($unidadesContables, fn($u) => $u['eDisponibilidad'] === 'NO_DISPONIBLE')) ?> no disponibles</span>
+        </div>
+        <div class="ficha-datos">
+            <div class="ficha-dato"><strong>Marca / Modelo</strong><?= escaparTexto($articulo['vMarcaModelo'] ?: '—') ?></div>
+            <div class="ficha-dato"><strong>Tipo de inventario</strong>CONTABLE</div>
+            <?php if ($articulo['vNumeroSerie']): ?><div class="ficha-dato"><strong>Serie compartida</strong><?= escaparTexto($articulo['vNumeroSerie']) ?></div><?php endif; ?>
+            <?php foreach (['vNombreResponsable'=>'Responsable','vNombreEstado'=>'Estado físico','vObservaciones'=>'Observaciones','bPermitePrestamo'=>'Se puede prestar'] as $campo=>$titulo): ?>
+                <?php $valores = array_values(array_unique(array_map(fn($u) => (string)($u[$campo] ?? ''), $unidadesContables))); $valores = array_map(fn($v) => $campo === 'bPermitePrestamo' ? ($v === '1' ? 'Sí' : 'No') : ($v !== '' ? $v : '—'), $valores); ?>
+                <div class="ficha-dato"><strong><?= escaparTexto($titulo) ?></strong><?= escaparTexto(implode(' / ', $valores)) ?></div>
+            <?php endforeach; ?>
+        </div>
+        <?php else: ?>
         <div class="ficha-datos">
             <div class="ficha-dato">
                 <strong>Marca / Modelo</strong>
@@ -251,22 +307,54 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         </div>
         <?php endif; ?>
 
+        <?php endif; ?>
         <div class="ficha-acciones">
-            <?php if ($idUnidad): ?>
-                <a
-                    class="boton"
-                    href="formulario.php?id=<?= (int)$articulo['idUnidadInventario'] ?><?= $sufijoPopup ?>"
-                >
-                    Editar artículo
-                </a>
-            <?php endif; ?>
+            <a class="boton"
+               href="<?= count($unidadesContables) > 1 ? 'formulario.php?id=' . (int)$articulo['idUnidadInventario'] . '&grupo=1' : 'formulario.php?id=' . (int)$articulo['idUnidadInventario'] ?><?= $sufijoPopup ?>">
+                Editar artículo
+            </a>
             <a class="boton boton-secundario"
                href="trasladar.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= $idUnidad && $articulo['idUbicacion'] ? '&origen=' . (int)$articulo['idUbicacion'] : '' ?><?= $sufijoPopup ?>">
                 Trasladar
             </a>
+            <a class="boton boton-peligro" href="eliminar_unidades.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= $idUnidad ? '&unidad=' . (int)$idUnidad : '' ?><?= $sufijoPopup ?>">Eliminar unidades</a>
         </div>
     </div>
 </section>
+
+<?php if ($unidadesContables && ($cantidadPrestadaGrupo || $prestamosGrupo)): ?>
+<section class="seccion">
+    <details class="panel-componentes panel-consulta-contenido">
+        <summary>
+            <span>Préstamos activos <small><?= $cantidadPrestadaGrupo ?> unidades prestadas</small></span>
+            <span class="accion-contenido"><span class="texto-abrir-contenido">Ver préstamos</span><span class="texto-cerrar-contenido">Ocultar préstamos</span></span>
+        </summary>
+        <div class="contenido-componentes">
+            <?php if ($prestamosGrupo): ?>
+            <div class="tabla-responsive">
+                <table data-paginar="10">
+                    <thead><tr><th>Persona</th><th>Tipo</th><th>Matrícula / No. empleado</th><th>Cantidad</th><th>Fecha y hora</th><th>Folio</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($prestamosGrupo as $prestamo): ?>
+                        <tr>
+                            <td><?= escaparTexto($prestamo['vNombrePersona']) ?></td>
+                            <td><?= escaparTexto($prestamo['eTipoPersona']) ?></td>
+                            <td><?= escaparTexto($prestamo['vIdentificador'] ?: '—') ?></td>
+                            <td><strong><?= (int)$prestamo['cantidad'] ?></strong></td>
+                            <td><?= escaparTexto($prestamo['dtFechaPrestamo']) ?></td>
+                            <td><?= escaparTexto($prestamo['vFolioPrestamo'] ?: '—') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php else: ?>
+                <p>No se encontraron préstamos vigentes asociados a las unidades marcadas como prestadas.</p>
+            <?php endif; ?>
+        </div>
+    </details>
+</section>
+<?php endif; ?>
 
 <?php if ($distribucionArticulo): ?>
 <section class="seccion">
@@ -313,15 +401,11 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 </section>
 <?php endif; ?>
 
-<?php if ($unidadesContables): ?>
+<?php if ($mostrarIdentificadas): ?>
 <section class="seccion seccion-unidades-contables">
-    <div class="cabecera-seccion-inline">
-        <div>
-            <h2>Unidades registradas</h2>
-            <p><?= count($unidadesContables) ?> unidad(es) forman parte de este artículo contable.</p>
-        </div>
-    </div>
-
+    <details class="panel-componentes panel-consulta-contenido">
+        <summary><span>Unidades con identificadores <small>Consulta únicamente los registros con identificación propia.</small></span><span class="accion-contenido">Ver <?= count($mostrarIdentificadas) ?> identificadas</span></summary>
+        <div class="contenido-componentes">
     <div class="tabla-responsive">
         <table data-paginar="10">
             <thead>
@@ -337,7 +421,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                 </tr>
             </thead>
             <tbody>
-            <?php foreach ($unidadesContables as $indiceUnidad => $unidadContable): ?>
+            <?php foreach (array_values($mostrarIdentificadas) as $indiceUnidad => $unidadContable): ?>
                 <tr>
                     <td><?= $indiceUnidad + 1 ?></td>
                     <td><?= escaparTexto($unidadContable['vNumeroSerie'] ?: '—') ?></td>
@@ -360,6 +444,8 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
             </tbody>
         </table>
     </div>
+        </div>
+    </details>
 </section>
 <?php endif; ?>
 

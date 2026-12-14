@@ -242,6 +242,8 @@ function inicializarDisposicionMenuPrincipal() {
 
     if (!barra || !opciones.length) return;
 
+    barra.querySelectorAll(".menu-principal > a.activo").forEach(enlace => enlace.setAttribute("aria-current", "page"));
+
     const CLAVE = 'labcontrol_menu_orientacion';
     const CLAVE_ABIERTO = 'labcontrol_menu_vertical_abierto';
 
@@ -271,6 +273,7 @@ function inicializarDisposicionMenuPrincipal() {
         if (vertical) {
             const abierto = localStorage.getItem(CLAVE_ABIERTO) !== '0';
             document.body.classList.toggle('menu-lateral-cerrado', !abierto);
+            botonLateral?.setAttribute('aria-expanded', String(abierto));
         } else {
             document.body.classList.remove('menu-lateral-cerrado');
         }
@@ -293,6 +296,7 @@ function inicializarDisposicionMenuPrincipal() {
 
         const cerrado = document.body.classList.toggle('menu-lateral-cerrado');
         localStorage.setItem(CLAVE_ABIERTO, cerrado ? '0' : '1');
+        botonLateral.setAttribute('aria-expanded', String(!cerrado));
     });
 
     aplicarOrientacion(obtenerOrientacion());

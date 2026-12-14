@@ -25,7 +25,7 @@ if ($origenFijo && !$errorPagina) {
 } else {
     $articulos = $conexion->query("
         SELECT articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario,
-               COUNT(unidad.idUnidadInventario) AS total
+               MAX(unidad.vNumeroSerie) AS serieGrupo, COUNT(unidad.idUnidadInventario) AS total
         FROM tbl_articulos articulo
         INNER JOIN tbl_unidades_inventario unidad
             ON unidad.idArticulo = articulo.idArticulo AND unidad.bActivo = 1
@@ -92,7 +92,7 @@ $urlCancelar = $idRetorno
                                 <?php foreach ($articulos as $articulo): ?>
                                     <?php if ($articulo['eTipoInventario'] !== $tipoInventario) continue; ?>
                                     <option value="<?= (int)$articulo['idArticulo'] ?>" <?= $idArticuloInicial === (int)$articulo['idArticulo'] ? 'selected' : '' ?>>
-                                        <?= escaparTexto($articulo['vNombre'] . ($articulo['vMarcaModelo'] ? ' · ' . $articulo['vMarcaModelo'] : '') . ' (' . (int)$articulo['total'] . ' u.)') ?>
+                                        <?= escaparTexto($articulo['vNombre'] . ($articulo['vMarcaModelo'] ? ' · ' . $articulo['vMarcaModelo'] : '') . (!empty($articulo['serieGrupo']) ? ' · Serie: '.$articulo['serieGrupo'] : '') . ' (' . (int)$articulo['total'] . ' u.)') ?>
                                     </option>
                                 <?php endforeach; ?>
                             </optgroup>
@@ -119,7 +119,7 @@ $urlCancelar = $idRetorno
             <p class="texto-suave" id="ayudaUnidadesTraslado"></p>
 
             <div id="grupoUnidadesIdentificadas" hidden>
-                <p><strong>Unidades identificadas</strong> (con número de serie, inventario o resguardo): selecciónalas una por una.</p>
+                <p><strong>Unidades identificadas</strong> (no contables o con inventario o resguardo individual): selecciónalas una por una.</p>
                 <ul class="lista-unidades-traslado" id="listaUnidadesTraslado"></ul>
             </div>
 

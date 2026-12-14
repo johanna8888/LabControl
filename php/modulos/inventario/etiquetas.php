@@ -46,6 +46,9 @@ if ($ids) {
         <div>
             <strong>Etiquetas de ubicaciones</strong>
             <span><?= count($ubicaciones) ?> etiqueta(s) · tamaño sugerido 5 × 6 cm</span>
+            <?php if (preg_match('~^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?/~i', contenidoQrUbicacion('UBI-000001'))): ?>
+                <span>Para escanear desde otro dispositivo, abre LabControl con la IP de red del servidor antes de imprimir.</span>
+            <?php endif; ?>
         </div>
         <button type="button" class="boton" data-imprimir-etiquetas <?= $ubicaciones ? '' : 'disabled' ?>>Imprimir</button>
     </header>

@@ -1,4 +1,11 @@
 <?php
+// Las etiquetas URL ya impresas también abren la consulta sin sesión.
+// Las fichas administrativas por ID conservan su autenticación original.
+if (isset($_GET['codigo']) && !isset($_GET['id']) && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+    $codigoQr = is_string($_GET['codigo']) ? $_GET['codigo'] : '';
+    header('Location: consulta_qr.php?codigo=' . rawurlencode($codigoQr));
+    exit;
+}
 require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 
 /* Se puede abrir por id (listado) o por código (escaneo / búsqueda manual). */
@@ -106,8 +113,11 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
          data-qr-superior="<?= escaparTexto($ubicacion['vNombreSuperior'] ?? '') ?>">
         <div class="qr-lienzo" data-qr-destino></div>
         <p>
-            El QR contiene únicamente <code><?= escaparTexto(contenidoQrUbicacion($ubicacion['vCodigoUbicacion'])) ?></code>.
-            No cambia al modificar el nombre o el contenido de la ubicación.
+            Escanea con la cámara del celular para abrir esta ubicación. El código permanece al cambiar su nombre o contenido.
+            <br><a href="<?= escaparTexto(contenidoQrUbicacion($ubicacion['vCodigoUbicacion'])) ?>" style="overflow-wrap:anywhere">Abrir enlace del QR</a>
+            <?php if (preg_match('~^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?/~i', contenidoQrUbicacion($ubicacion['vCodigoUbicacion']))): ?>
+                <br><strong>Para usar el celular, entra a LabControl mediante la IP de red del servidor y vuelve a generar la etiqueta. Localhost no funciona desde otro dispositivo.</strong>
+            <?php endif; ?>
         </p>
     </div>
 </section>
@@ -120,8 +130,14 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         </div>
     </div>
 
+    <div class="campo filtro-contenido-ubicacion">
+        <label for="buscartablaArticulosUbicacion">Buscar artículo</label>
+        <input id="buscartablaArticulosUbicacion" type="search" autocomplete="off" placeholder="Nombre, marca / modelo o caja..."
+               data-busqueda-contenido="#tablaArticulosUbicacion">
+        <p class="texto-suave" data-resultados-contenido="tablaArticulosUbicacion" role="status" aria-live="polite"></p>
+    </div>
     <div class="tabla-responsive">
-        <table class="tabla-contenido-ubicacion" data-paginar="10">
+        <table id="tablaArticulosUbicacion" class="tabla-contenido-ubicacion" data-paginar="10">
             <thead>
                 <tr>
                     <th>Artículo</th>
@@ -142,6 +158,10 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                     <tr>
                         <td>
                             <strong><?= escaparTexto($articulo['vNombre']) ?></strong>
+                            <?php if (!empty($articulo['nombresCajas'])): ?>
+                                <small class="texto-suave d-block">En: <?= escaparTexto($articulo['nombresCajas']) ?><?php if ((int)$articulo['sinCaja'] > 0): ?> · También fuera de caja<?php endif; ?></small>
+                            <?php endif; ?>
+                            <?php if (!empty($articulo['serieGrupo'])): ?><small class="texto-suave d-block">Serie: <?= escaparTexto($articulo['serieGrupo']) ?></small><?php endif; ?>
                             <?php if ($articulo['vMarcaModelo']): ?><small class="texto-suave d-block"><?= escaparTexto($articulo['vMarcaModelo']) ?></small><?php endif; ?>
                         </td>
                         <td><?= $articulo['eTipoInventario'] === 'CONTABLE' ? 'Contable' : 'No contable' ?></td>
@@ -177,8 +197,14 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
         </div>
     </div>
 
+    <div class="campo filtro-contenido-ubicacion">
+        <label for="buscartablaDependientesUbicacion">Buscar ubicación</label>
+        <input id="buscartablaDependientesUbicacion" type="search" autocomplete="off" placeholder="Nombre, código o descripción..."
+               data-busqueda-contenido="#tablaDependientesUbicacion">
+        <p class="texto-suave" data-resultados-contenido="tablaDependientesUbicacion" role="status" aria-live="polite"></p>
+    </div>
     <div class="tabla-responsive">
-        <table data-paginar="10">
+        <table id="tablaDependientesUbicacion" data-paginar="10">
             <thead>
                 <tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Posición</th><th>Unidades</th><th>Estado</th><th></th></tr>
             </thead>
@@ -205,4 +231,5 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
 <?php endif; ?>
 
 <script src="<?= escaparTexto(urlRecurso('js/vendor/qrcode-generator.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/filtro-contenido.js')) ?>"></script>
 <?php require_once dirname(__DIR__, 2) . '/includes/pie.php'; ?>

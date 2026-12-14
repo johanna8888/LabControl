@@ -38,6 +38,7 @@
 <script src="<?= escaparTexto(urlRecurso('js/traslados.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/qr.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/navegacion.js')) ?>"></script>
+<script src="<?= escaparTexto(urlRecurso('js/componentes.js')) ?>"></script>
 <script src="<?= escaparTexto(urlRecurso('js/app.js')) ?>"></script>
 </body>
 </html>

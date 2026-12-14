@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarGaleriaArticulo();
     inicializarEditorImagenesArticulo();
     inicializarRegistroLoteInventario();
+    inicializarComponentes();
 
     // Daños.
     inicializarCamposOrigenDano();

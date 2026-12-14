@@ -10,10 +10,21 @@ function abrirPopup(urlOriginal) {
     const popup  = document.getElementById('popupGlobal');
     const iframe = document.getElementById('popupIframe');
 
-    if (!popup || !iframe) return;
-
     const url = new URL(urlOriginal, window.location.href);
+    if (url.origin !== window.location.origin) return;
     url.searchParams.set('popup', '1');
+
+    // Dentro del iframe no existe otro popup global. Navegar en el mismo
+    // marco permite que el historial del popup padre registre la nueva ficha.
+    if (!popup || !iframe) {
+        if (window.parent !== window) {
+            window.location.assign(url.toString());
+        } else {
+            url.searchParams.delete('popup');
+            window.location.assign(url.toString());
+        }
+        return;
+    }
 
     iframe.src = url.toString();
     popup.classList.add('abierto');
@@ -345,6 +356,17 @@ function aplicarModoPopup() {
 function inicializarMensajesPopup() {
     window.addEventListener('message', (evento) => {
         const dato = evento.data;
+        if (dato?.accion === 'actualizacion-dano-confirmada') {
+            const iframe = document.getElementById('popupIframe');
+            if (!iframe || evento.origin !== window.location.origin || evento.source !== iframe.contentWindow) return;
+            const destino = new URL(window.location.href);
+            destino.searchParams.set('mensaje', String(dato.mensaje || 'Estado actualizado correctamente.'));
+            destino.searchParams.delete('tipo');
+            cerrarPopup({ recargar: false });
+            // Consultar el servidor antes de mostrar el aviso; conserva filtros y página.
+            window.location.replace(destino.toString());
+            return;
+        }
         if (dato === 'cerrar-popup') cerrarPopup();
         if (dato === 'recargar-y-cerrar-popup') { cerrarPopup({ recargar: false }); window.location.reload(); }
         if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
@@ -414,6 +436,12 @@ function inicializarMensajesSweetAlert() {
     if (!mensaje) return;
     const texto = mensaje.dataset.mensaje || mensaje.textContent.trim();
     const esError = mensaje.dataset.tipo === 'error';
+    const parametros = new URLSearchParams(window.location.search);
+    if (!esError && parametros.get('actualizado_dano') === '1' && parametros.get('popup') === '1' && window.parent !== window) {
+        mensaje.hidden = true;
+        window.parent.postMessage({accion: 'actualizacion-dano-confirmada', mensaje: texto}, window.location.origin);
+        return;
+    }
     if (window.Swal) {
         mensaje.style.display = 'none';
 
@@ -450,6 +478,7 @@ function inicializarMensajesSweetAlert() {
     if (url.searchParams.has('mensaje') || url.searchParams.has('tipo')) {
         url.searchParams.delete('mensaje');
         url.searchParams.delete('tipo');
+        url.searchParams.delete('actualizado_dano');
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
 }

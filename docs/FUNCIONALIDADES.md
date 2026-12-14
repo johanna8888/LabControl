@@ -68,7 +68,7 @@ Muestra:
 - Las tablas muestran 10 filas por página; usa los números o ‹ › debajo de la
   tabla para cambiar de página.
 
-También se abre escaneando el QR o desde un enlace `?codigo=UBI-000001`.
+El escáner integrado abre la ficha administrativa; los enlaces QR por código abren una consulta pública de solo lectura.
 
 **Dentro de la ventana emergente**, "← Regresar" vuelve a la pantalla
 anterior (por ejemplo, de Detalles a Ver contenido) sin cerrar la ventana.
@@ -131,9 +131,7 @@ corrigen; para otro cambio registra un traslado nuevo.
   LABCONTROL, el nombre, el QR, el código y la ubicación superior.
 - **Imprimir varias:** en Ubicaciones marca las casillas y pulsa "Imprimir
   etiquetas". Se abre una hoja con etiquetas de 5 × 6 cm.
-- El QR contiene solo el texto `LABCONTROL:UBI-000001`. No es un enlace ni
-  contiene información del inventario. Se genera en tu navegador, sin enviar
-  datos a ningún servicio.
+- El QR contiene una URL a la ubicación, sin datos del inventario. La cámara normal del celular puede abrirla; no se requiere autenticación para la consulta de solo lectura. El lector integrado sigue aceptando etiquetas antiguas. Consulta `QR_CELULAR.md`.
 
 ## 7. Escanear QR
 

@@ -16,9 +16,9 @@ function paginarTablas(raiz) {
         const cuerpo = tabla.tBodies[0];
         if (!cuerpo) return;
 
-        const filas = Array.from(cuerpo.rows).filter((fila) => !fila.querySelector('.tabla-vacia'));
-        const totalPaginas = Math.ceil(filas.length / porPagina);
-        if (totalPaginas <= 1) return;
+        const todas = Array.from(cuerpo.rows).filter((fila) => !fila.querySelector('.tabla-vacia'));
+        let filas = todas;
+        let totalPaginas = Math.max(1, Math.ceil(filas.length / porPagina));
 
         const contenedorTabla = tabla.closest('.tabla-responsive') || tabla;
         const nav = document.createElement('nav');
@@ -30,7 +30,8 @@ function paginarTablas(raiz) {
 
         /* Números visibles: primera, última y las cercanas a la actual. */
         const paginasVisibles = () => {
-            const paginas = new Set([1, totalPaginas, paginaActual - 1, paginaActual, paginaActual + 1]);
+            const inicio = Math.max(1, Math.min(paginaActual - 1, totalPaginas - 2));
+            const paginas = new Set([1, totalPaginas, inicio, inicio + 1, inicio + 2]);
             return Array.from(paginas).filter((p) => p >= 1 && p <= totalPaginas).sort((a, b) => a - b);
         };
 
@@ -43,16 +44,25 @@ function paginarTablas(raiz) {
             return elemento;
         };
 
+        const flecha = (texto, pagina, etiqueta, deshabilitada) => {
+            if (!deshabilitada) return boton(texto, pagina, etiqueta);
+            const span = document.createElement('span');
+            span.className = 'deshabilitado'; span.textContent = texto;
+            span.setAttribute('aria-disabled', 'true'); span.setAttribute('aria-label', etiqueta);
+            return span;
+        };
         const mostrar = (pagina, desplazar = false) => {
             paginaActual = Math.min(Math.max(1, pagina), totalPaginas);
             const inicio = (paginaActual - 1) * porPagina;
 
+            nav.hidden = totalPaginas <= 1;
+            todas.forEach(fila => { fila.hidden = true; });
             filas.forEach((fila, indice) => {
                 fila.hidden = indice < inicio || indice >= inicio + porPagina;
             });
 
             nav.innerHTML = '';
-            if (paginaActual > 1) nav.appendChild(boton('‹', paginaActual - 1, 'Página anterior'));
+            nav.appendChild(flecha('‹', paginaActual - 1, 'Página anterior', paginaActual === 1));
 
             let anterior = 0;
             paginasVisibles().forEach((numero) => {
@@ -75,7 +85,7 @@ function paginarTablas(raiz) {
                 anterior = numero;
             });
 
-            if (paginaActual < totalPaginas) nav.appendChild(boton('›', paginaActual + 1, 'Página siguiente'));
+            nav.appendChild(flecha('›', paginaActual + 1, 'Página siguiente', paginaActual === totalPaginas));
 
             const resumen = document.createElement('span');
             resumen.className = 'resumen-paginacion';
@@ -97,6 +107,11 @@ function paginarTablas(raiz) {
             mostrar(parseInt(enlace.dataset.paginaTabla, 10), true);
         });
 
+        tabla.addEventListener('labcontrol:filtrar-tabla', () => {
+            filas = todas.filter(fila => fila.style.display !== 'none');
+            totalPaginas = Math.max(1, Math.ceil(filas.length / porPagina));
+            mostrar(1);
+        });
         mostrar(1);
     });
 }

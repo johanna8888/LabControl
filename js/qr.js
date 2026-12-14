@@ -4,8 +4,8 @@
  * con la cámara. Todo se procesa en el navegador con bibliotecas locales
  * (js/vendor); ningún dato se envía a servicios externos.
  *
- * El QR contiene solo el texto "LABCONTROL:UBI-000001". No es una URL, así
- * que un QR alterado no puede redirigir a sitios ajenos.
+ * Acepta etiquetas antiguas de texto y nuevas con URL. El lector integrado
+ * extrae solo el código y consulta el servidor local, sin navegar a la URL leída.
  */
 
 const PATRON_QR_UBICACION = /^(?:LABCONTROL:)?(UBI-\d{6})$/;
@@ -17,7 +17,16 @@ const PATRON_QR_UBICACION = /^(?:LABCONTROL:)?(UBI-\d{6})$/;
 function extraerCodigoUbicacion(texto) {
     const limpio = String(texto || '').trim().toUpperCase();
     const coincidencia = limpio.match(PATRON_QR_UBICACION);
-    return coincidencia ? coincidencia[1] : null;
+    if (coincidencia) return coincidencia[1];
+    try {
+        const url = new URL(String(texto || '').trim());
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+            !['contenido_ubicacion.php', 'consulta_qr.php'].some(archivo => url.pathname.endsWith('/php/modulos/inventario/' + archivo))) return null;
+        const codigos = url.searchParams.getAll('codigo');
+        if (codigos.length !== 1) return null;
+        const codigo = codigos[0].toUpperCase();
+        return /^UBI-\d{6}$/.test(codigo) ? codigo : null;
+    } catch { return null; }
 }
 
 /**
@@ -69,7 +78,7 @@ function ajustarTextoCanvas(contexto, texto, anchoMaximo) {
  * como imagen PNG para descargar.
  */
 function crearEtiquetaPng({ contenido, codigo, nombre, superior }) {
-    const qr = crearCanvasQr(contenido, 10, 2);
+    const qr = crearCanvasQr(contenido, 10, 4);
     if (!qr) return null;
 
     const ancho = 600;
@@ -115,7 +124,7 @@ function crearEtiquetaPng({ contenido, codigo, nombre, superior }) {
 function inicializarQrUbicacion() {
     /* Etiquetas imprimibles: dibuja todos los QR de la hoja. */
     document.querySelectorAll('.etiqueta-qr[data-qr-contenido]').forEach((contenedor) => {
-        const canvas = crearCanvasQr(contenedor.dataset.qrContenido, 8, 2);
+        const canvas = crearCanvasQr(contenedor.dataset.qrContenido, 8, 4);
         if (canvas) contenedor.appendChild(canvas);
         else contenedor.textContent = 'No se pudo generar el QR';
     });

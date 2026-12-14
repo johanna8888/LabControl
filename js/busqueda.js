@@ -25,6 +25,7 @@ function inicializarBusquedaTabla() {
                 filas.forEach((fila) => {
                     fila.style.display = fila.textContent.toLowerCase().includes(texto) ? '' : 'none';
                 });
+                tabla.dispatchEvent(new CustomEvent('labcontrol:filtrar-tabla'));
             }, 120);
         });
     });

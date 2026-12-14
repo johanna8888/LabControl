@@ -155,6 +155,7 @@ $responsables = $consulta->fetchAll();
             </button>
         </div>
 
+        <div class="responsable-modal-cuerpo">
         <p class="modal-ubicacion-descripcion" id="descripcionAdministrarResponsable">
             Registra a la persona responsable de uno o más artículos.
         </p>
@@ -251,6 +252,8 @@ $responsables = $consulta->fetchAll();
             class="mensaje-modal-ubicacion"
             aria-live="polite"
         ></p>
+
+        </div>
 
         <div class="acciones-modal-ubicacion">
             <button

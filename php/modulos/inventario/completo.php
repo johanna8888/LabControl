@@ -94,6 +94,7 @@ $paginacion = $resultado['paginacion'];
                 <tr>
                     <th>Nombre</th>
                     <th>Ubicación</th>
+                    <th>Cantidad</th>
                     <th>Disponibilidad</th>
                     <th>Detalles</th>
                 </tr>
@@ -101,30 +102,13 @@ $paginacion = $resultado['paginacion'];
             <tbody>
             <?php if (empty($inventario)): ?>
                 <tr>
-                    <td colspan="4" style="text-align: center; padding: 24px; color: var(--texto-suave);">
+                    <td colspan="5" style="text-align: center; padding: 24px; color: var(--texto-suave);">
                         No se encontraron artículos con los criterios seleccionados.
                     </td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($inventario as $unidad): ?>
-                    <tr>
-                        <td><?= escaparTexto($unidad['vNombre']) ?></td>
-                        <td><?= escaparTexto(textoUbicacionListado($unidad)) ?></td>
-                        <td>
-                            <span class="etiqueta <?= $unidad['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla' ?>">
-                                <?= escaparTexto($unidad['eDisponibilidad']) ?>
-                            </span>
-                        </td>
-                        <td>
-                            <a
-                                class="boton boton-secundario"
-                                href="detalle.php?idUnidad=<?= (int)$unidad['idUnidadInventario'] ?>"
-                                data-popup-url="detalle.php?idUnidad=<?= (int)$unidad['idUnidadInventario'] ?>"
-                            >
-                                Ver detalles
-                            </a>
-                        </td>
-                    </tr>
+                    <?= renderizarFilaInventarioCompleto($unidad) ?>
                 <?php endforeach; ?>
             <?php endif; ?>
             </tbody>

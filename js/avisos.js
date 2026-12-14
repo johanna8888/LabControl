@@ -25,7 +25,7 @@ function notificar(icono, titulo, texto) {
 function notificarBreve(icono, texto) {
     if (!window.Swal) return;
     Swal.fire({
-        toast: true, position: 'top-end', icon: icono, title: texto,
+        toast: true, backdrop: false, position: 'top-end', icon: icono, title: texto,
         showConfirmButton: false, timer: 3500, timerProgressBar: true
     });
 }

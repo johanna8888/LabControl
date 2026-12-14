@@ -108,7 +108,7 @@ body.modo-popup .boton-regresar-popup {
 .galeria-modal{position:fixed;inset:0;background:rgba(3,17,31,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:55px}.galeria-modal.abierto{display:flex}.galeria-modal>img{max-width:min(1100px,88vw);max-height:82vh;object-fit:contain;border-radius:12px}.galeria-cerrar,.galeria-anterior,.galeria-siguiente{position:absolute;border:0;background:#0b2340;color:#fff;border-radius:10px;cursor:pointer;font-size:26px;z-index:2}.galeria-cerrar{right:22px;top:18px;width:44px;height:44px}.galeria-anterior{left:22px;top:50%;width:48px;height:54px}.galeria-siguiente{right:22px;top:50%;width:48px;height:54px}.galeria-contador{position:absolute;bottom:18px;color:#fff;background:#0b2340;padding:7px 12px;border-radius:10px}.miniaturas-edicion{display:flex;flex-wrap:wrap;gap:12px}.miniatura-eliminar{width:130px;padding:8px;border:1px solid #d7e5ef;border-radius:10px}.miniatura-eliminar img{width:100%;height:90px;object-fit:cover;border-radius:7px}.miniatura-eliminar span{display:block;margin-top:7px;font-size:.85rem}
 
 /* ===== Modal ubicación ===== */
-.modal-interno{position:fixed;inset:0;background:rgba(7,27,51,.55);z-index:9000;display:none;align-items:center;justify-content:center;padding:20px}.modal-interno.abierto{display:flex}.modal-interno-contenido{position:relative;width:min(500px,95vw);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.modal-interno-cerrar{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:9px;background:#0b2340;color:#fff;font-size:21px;cursor:pointer}.texto-ayuda{min-height:22px;margin-top:8px;color:#a33}
+.modal-interno{position:fixed;inset:0;background:rgba(7,27,51,.72);backdrop-filter:blur(4px);z-index:9000;display:none;align-items:center;justify-content:center;padding:20px}.modal-interno.abierto{display:flex}.modal-interno-contenido{position:relative;width:min(500px,95vw);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.modal-interno-cerrar{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:9px;background:#0b2340;color:#fff;font-size:21px;cursor:pointer}.texto-ayuda{min-height:22px;margin-top:8px;color:#a33}
 
 /* ===== Multi selección ===== */
 .equipos-seleccionados{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip-equipo{display:inline-flex;align-items:center;gap:8px;background:#e6f2fb;border:1px solid #b9d8ed;color:#0b3c68;padding:7px 10px;border-radius:999px;font-size:.88rem}.chip-equipo button{border:0;background:#0b2340;color:#fff;border-radius:50%;width:21px;height:21px;cursor:pointer}.opcion-equipo.seleccionada{background:#d9f1e4;font-weight:700}
@@ -601,3 +601,75 @@ body.modo-popup .boton-regresar-popup {
 }
 
 
+
+/* Artículos compuestos: utiliza el buscador y la paleta existentes. */
+.panel-componentes { border:1px solid var(--borde); border-radius:12px; background:var(--blanco); }
+.panel-componentes > summary { display:flex; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; padding:16px; color:var(--azul-900); font-weight:700; }
+.panel-componentes > summary::before { content:'›'; font-size:1.4rem; line-height:1; }
+.panel-componentes[open] > summary::before { transform:rotate(90deg); }
+.panel-componentes > summary > span:first-of-type { flex:1; }
+.panel-componentes summary small, .panel-componentes small { display:block; color:var(--texto-suave); font-weight:400; }
+.contador-componentes { white-space:nowrap; font-size:.85rem; color:var(--azul-800); background:var(--azul-100); padding:5px 10px; border-radius:20px; }
+.contenido-componentes { display:grid; gap:16px; padding:16px; border-top:1px solid var(--borde); }
+.contenido-componentes p { margin:0; }
+.panel-componentes [hidden] { display:none !important; }
+.detalle-coincidencia { margin-top:4px; font-size:.85rem; }
+.seleccion-componentes { border:1px solid var(--borde); border-radius:10px; overflow:hidden; }
+.seleccion-componentes h3 { margin:0; padding:12px; background:var(--azul-050); font-size:1rem; color:var(--azul-900); }
+#seleccionComponentesVisual { max-height:280px; overflow:auto; }
+#seleccionComponentesVisual > p { padding:14px; }
+.fila-componente-seleccion { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-top:1px solid var(--borde); }
+.datos-componente { min-width:0; overflow-wrap:anywhere; }
+.fila-componente-seleccion .boton { font-size:.82rem; padding:7px 10px; flex-shrink:0; }
+.cantidad-componente, .fila-componente-nuevo { display:grid; grid-template-columns:minmax(0,1fr) 100px auto auto; gap:10px; align-items:end; padding:12px; background:var(--azul-050); border:1px solid var(--borde); border-radius:10px; }
+.fila-componente-nuevo { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 90px auto; margin-top:10px; }
+.componentes-nuevos > small { margin-top:8px; }
+@media(max-width:650px) { .cantidad-componente,.fila-componente-nuevo { grid-template-columns:1fr 1fr; } .cantidad-componente > div:first-child,.fila-componente-nuevo > .campo:first-child { grid-column:1/-1; } .panel-componentes > summary { padding:12px; } .contenido-componentes { padding:12px; } }
+
+/* Registro de artículos: conserva la cuadrícula y los controles originales. */
+.formulario-registro-articulo .bloque-lote-contable { padding: 16px; }
+.formulario-registro-articulo .encabezado-lote { margin-bottom: 0; align-items: center; }
+.formulario-registro-articulo .tabla-lote-identificadores:not([hidden]) { margin-top: 12px; }
+.formulario-registro-articulo .tabla-lote-identificadores summary { cursor: pointer; color: var(--azul-900); font-weight: 600; }
+.formulario-registro-articulo .tabla-lote-identificadores[open] .tabla-responsive { margin-top: 12px; }
+.formulario-registro-articulo [hidden] { display: none !important; }
+
+/* Contenido y unidades: controles visibles, accesibles y coherentes con LabControl. */
+.panel-componentes > summary { border-radius:11px; transition:background-color .15s, box-shadow .15s; }
+.panel-componentes > summary:hover { background:var(--azul-100); box-shadow:inset 0 0 0 1px var(--azul-800); }
+.panel-componentes > summary:focus-visible, .unidades-componente > summary:focus-visible { outline:2px solid var(--azul-800); outline-offset:3px; }
+.accion-contenido { color:var(--azul-900); background:var(--azul-100); border:1px solid var(--borde); padding:7px 12px; border-radius:8px; font-size:.9rem; white-space:nowrap; }
+.panel-consulta-contenido > summary:hover .accion-contenido { background:var(--azul-900); color:#fff; }
+.panel-consulta-contenido .texto-cerrar-contenido { display:none; }
+.panel-consulta-contenido[open] > summary .texto-abrir-contenido { display:none; }
+.panel-consulta-contenido[open] > summary .texto-cerrar-contenido { display:inline; }
+.resumen-detalle-contable { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px; margin:12px 0; background:var(--azul-050); border:1px solid var(--borde); border-radius:10px; }
+.resumen-detalle-contable strong { color:var(--azul-900); }
+.unidades-componente > summary { cursor:pointer; font-weight:600; color:var(--azul-900); text-decoration:underline; text-underline-offset:3px; }
+.unidades-componente > summary:hover { color:var(--azul-800); background:var(--azul-100); }
+.unidades-componente ul { padding-left:20px; margin:8px 0; }
+.unidades-componente li { margin:6px 0; }
+@media(max-width:650px) { .panel-consulta-contenido > summary { flex-wrap:wrap; } .accion-contenido { white-space:normal; } }
+
+/* Contraste de modales internos y galería. */
+.modal-interno-contenido {
+    background: #ffffff;
+    border: 1px solid #9fb7cc;
+    box-shadow: 0 24px 65px rgba(3, 17, 31, .46);
+}
+.modal-ubicacion-cabecera {
+    background: #edf4fa;
+    border-bottom-color: #c5d5e3;
+}
+.galeria-modal > img {
+    outline: 1px solid #9fb7cc;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, .45);
+}
+
+/* Contenido visible de cajas y kits, con la misma tabla general. */
+.contenido-caja-visible { min-width:0; margin-bottom:24px; }
+.contenido-caja-visible .tabla-responsive { overflow-x:auto; }
+.contenido-caja-visible table { min-width:660px; }
+.contenido-caja-visible td small { display:block; color:var(--texto-suave); margin-top:4px; }
+.nota-contenido-caja { background:var(--azul-050); border:1px solid var(--borde); border-radius:12px; padding:14px; margin:14px 0; }
+.nota-contenido-caja p { margin:6px 0 0; overflow-wrap:anywhere; }

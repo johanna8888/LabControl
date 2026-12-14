@@ -3,15 +3,6 @@
  * Daños y reportes de daño.
  */
 
-        justify-content: stretch;
-    }
-
-    .acciones-devolucion .boton {
-        width: 100%;
-    }
-}
-
-
 /* =========================================================
    DAÑOS - LISTADO RESUMIDO Y FICHA DE DETALLE
    ========================================================= */
@@ -119,3 +110,19 @@
     .acciones-reporte .boton {
         width: 100%;
     }
+}
+
+/* Listado de incidentes: mismos contenedores y tablas del inventario. */
+.danos-listado .danos-filtros { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px; }
+.danos-filtros input { flex: 1 1 270px; min-width:0; }
+.danos-filtros select { flex: 1 1 160px; min-width:0; width:auto; }
+.danos-conteo { margin: 0 0 12px; color:#61778a; }
+.danos-tabla { overflow-x:auto; }
+.danos-tabla table { min-width:680px; width:100%; }
+.danos-tabla td { vertical-align:middle; }
+.danos-tabla td small { display:block; margin-top:4px; color:#61778a; font-size:.83rem; }
+.danos-tabla td:first-child { overflow-wrap:anywhere; }
+.danos-titulo-articulos { margin:24px 0 14px; }
+.danos-unidades summary { cursor:pointer; color:#104568; font-weight:600; }
+.danos-unidad { margin:6px 0; }
+@media(max-width:600px){.danos-filtros input,.danos-filtros select,.danos-filtros .boton { flex:1 1 100%; width:100%; }}

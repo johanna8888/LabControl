@@ -39,6 +39,19 @@ try{
         if((int)$q->fetchColumn()>0) throw new RuntimeException('El estudiante tiene un préstamo activo. Debe devolverlo antes de solicitar otro.');
     }
 
+    require_once dirname(__DIR__, 2) . '/includes/componentes.php';
+    // Impedir que una unidad solicitada explícitamente se cuente también dentro de un kit.
+    $solicitadas = $ids;
+    sort($solicitadas);
+    $ids = ampliarConComponentes($conexion, $solicitadas);
+    $qContenido = $conexion->prepare('SELECT idUnidadHija FROM tbl_componentes_unidad WHERE idUnidadPadre=?');
+    foreach ($solicitadas as $padre) {
+        $qContenido->execute([$padre]);
+        foreach ($qContenido->fetchAll(PDO::FETCH_COLUMN) as $hija) {
+            if (in_array((int)$hija, $solicitadas, true)) throw new RuntimeException('Un artículo seleccionado ya forma parte de un kit solicitado. Quita la selección duplicada.');
+        }
+    }
+    sort($ids);
     $folio='P-'.date('Ymd-His').'-'.strtoupper(bin2hex(random_bytes(3)));
     $qUnidad=$conexion->prepare("
         SELECT
@@ -57,6 +70,7 @@ try{
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo=unidad.idArticulo
         WHERE unidad.idUnidadInventario=?
           AND unidad.bActivo=1
+          AND articulo.bActivo=1
         FOR UPDATE
     ");
     $qIns=$conexion->prepare("INSERT INTO tbl_prestamos(idUnidadInventario,vNombrePersona,eTipoPersona,vIdentificador,dtFechaPrestamo,eEstadoPrestamo,vObservacionesPrestamo,vFolioPrestamo) VALUES(?,?,?,?,NOW(),'ACTIVO',?,?)");
@@ -69,7 +83,7 @@ try{
             || (int)$u['estadoPermite'] !== 1
             || (int)$u['tieneDanoAbierto'] === 1
         ) {
-            throw new RuntimeException('Uno de los equipos ya no está disponible, no permite préstamo o tiene un daño abierto.');
+            throw new RuntimeException('La disponibilidad cambió: '.($u['vNombre'] ?? 'una unidad solicitada').' ya no está disponible o no permite préstamo. Vuelve a seleccionar las cantidades.');
         } $qIns->execute([$id,$nombre,$tipo,$ident,$obs?:null,$folio]); $qUp->execute([$id]); $nombres[]=$u['vNombre']; }
     $conexion->commit();
     redireccionar('php/modulos/prestamos/index.php?mensaje='.urlencode('Préstamo '.$folio.' registrado correctamente para '.$nombre.' con '.count($ids).' artículo(s).'));

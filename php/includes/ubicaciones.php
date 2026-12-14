@@ -70,7 +70,17 @@ function normalizarCodigoUbicacion(string $texto): ?string
 
 function contenidoQrUbicacion(string $codigo): string
 {
-    return PREFIJO_QR_UBICACION . $codigo;
+    // URL configurable para etiquetas permanentes; si no existe, usa el acceso actual.
+    $base = rtrim(trim((string)(getenv('LABCONTROL_QR_BASE_URL') ?: '')), '/');
+    if ($base === '') {
+        $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+        if (!preg_match('/^(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]+)?$/D', $host)) {
+            $host = 'localhost';
+        }
+        $esHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        $base = ($esHttps ? 'https://' : 'http://') . $host . rtrim(construirUrl(''), '/');
+    }
+    return $base . '/php/modulos/inventario/consulta_qr.php?codigo=' . rawurlencode($codigo);
 }
 
 /**
@@ -222,7 +232,8 @@ function renderizarFiltrosUbicacionInventario(PDO $conexion, array $filtros, str
  */
 function textoUbicacionListado(array $fila): string
 {
-    return rutaUbicacion($fila['vNombreUbicacion'] ?? null, $fila['vNombreSuperiorUbicacion'] ?? null) ?: 'Sin ubicación';
+    $ruta = rutaUbicacion($fila['vNombreUbicacion'] ?? null, $fila['vNombreSuperiorUbicacion'] ?? null) ?: 'Sin ubicación';
+    return $ruta . (!empty($fila['vNombreCaja']) ? ' / ' . $fila['vNombreCaja'] : '');
 }
 
 /**
@@ -648,6 +659,9 @@ function consultarArticulosDeUbicacion(PDO $conexion, int $idUbicacion): array
             articulo.vNombre,
             articulo.vMarcaModelo,
             articulo.eTipoInventario,
+            MAX(unidad.vNumeroSerie) AS serieGrupo,
+            GROUP_CONCAT(DISTINCT articuloCaja.vNombre ORDER BY articuloCaja.vNombre SEPARATOR ' · ') AS nombresCajas,
+            SUM(articuloCaja.idArticulo IS NULL) AS sinCaja,
             COUNT(*)                                   AS total,
             SUM(unidad.eDisponibilidad = 'DISPONIBLE')    AS disponibles,
             SUM(unidad.eDisponibilidad = 'PRESTADO')      AS prestadas,
@@ -655,8 +669,12 @@ function consultarArticulosDeUbicacion(PDO $conexion, int $idUbicacion): array
             MIN(unidad.idUnidadInventario)             AS idPrimeraUnidad
         FROM tbl_unidades_inventario unidad
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         WHERE unidad.idUbicacion = ? AND unidad.bActivo = 1 AND articulo.bActivo = 1
-        GROUP BY articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
+        GROUP BY articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario,
+                 CASE WHEN articulo.eTipoInventario = 'CONTABLE' THEN 0 ELSE unidad.idUnidadInventario END
         ORDER BY articulo.vNombre, articulo.vMarcaModelo
     ");
     $consulta->execute([$idUbicacion]);
@@ -726,6 +744,7 @@ function consultarUnidadesMovibles(PDO $conexion, int $idArticulo, ?int $idOrige
     $consulta = $conexion->prepare("
         SELECT
             unidad.idUnidadInventario,
+            articulo.eTipoInventario,
             unidad.vNumeroSerie,
             unidad.vNumeroInventario,
             unidad.vNumeroResguardo,
@@ -733,6 +752,7 @@ function consultarUnidadesMovibles(PDO $conexion, int $idArticulo, ?int $idOrige
             estado.vNombreEstado,
             prestamo.vNombrePersona AS prestadoA
         FROM tbl_unidades_inventario unidad
+        INNER JOIN tbl_articulos articulo ON articulo.idArticulo=unidad.idArticulo
         INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
         LEFT JOIN tbl_prestamos prestamo
             ON prestamo.idUnidadInventario = unidad.idUnidadInventario
@@ -746,7 +766,7 @@ function consultarUnidadesMovibles(PDO $conexion, int $idArticulo, ?int $idOrige
 
     $unidades = [];
     foreach ($consulta->fetchAll() as $unidad) {
-        $identificada = trim((string)$unidad['vNumeroSerie']) !== ''
+        $identificada = $unidad['eTipoInventario'] !== 'CONTABLE'
             || trim((string)$unidad['vNumeroInventario']) !== ''
             || trim((string)$unidad['vNumeroResguardo']) !== '';
         $prestada = $unidad['eDisponibilidad'] === 'PRESTADO';
@@ -892,7 +912,7 @@ function ejecutarMovimientoUbicacion(PDO $conexion, array $datos): array
                   AND idUbicacion <=> ?
                   AND bActivo = 1
                   AND eDisponibilidad <> 'PRESTADO'
-                  AND COALESCE(TRIM(vNumeroSerie), '') = ''
+                  AND EXISTS (SELECT 1 FROM tbl_articulos a WHERE a.idArticulo=tbl_unidades_inventario.idArticulo AND a.eTipoInventario='CONTABLE')
                   AND COALESCE(TRIM(vNumeroInventario), '') = ''
                   AND COALESCE(TRIM(vNumeroResguardo), '') = ''
                   {$exclusion}
@@ -913,6 +933,10 @@ function ejecutarMovimientoUbicacion(PDO $conexion, array $datos): array
             $idsMovidos = array_merge($idsMovidos, $elegidas);
         }
 
+        require_once __DIR__ . '/componentes.php';
+        $idsMovidos = ampliarConComponentes($conexion,$idsMovidos,true);
+        $qComponente=$conexion->prepare('SELECT idUbicacion,eDisponibilidad,bActivo FROM tbl_unidades_inventario WHERE idUnidadInventario=? FOR UPDATE');
+        foreach($idsMovidos as $idMovido){$qComponente->execute([$idMovido]);$u=$qComponente->fetch();if(!$u || !$u['bActivo'] || $u['eDisponibilidad']==='PRESTADO' || ($u['idUbicacion']===null?null:(int)$u['idUbicacion'])!==$idOrigen) throw new RuntimeException('El contenido no se puede trasladar completo.');}
         $tipo = $idCorregido ? 'CORRECCION' : ($idOrigen === null ? 'ASIGNACION' : ($idDestino === null ? 'RETIRO' : 'TRASLADO'));
         /* La fecha del folio sale del servidor de base de datos, igual que dtFechaMovimiento. */
         $folio = 'M-' . $conexion->query("SELECT DATE_FORMAT(NOW(), '%Y%m%d-%H%i%s')")->fetchColumn()

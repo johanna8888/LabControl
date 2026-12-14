@@ -3,15 +3,13 @@
  * Ventanas emergentes y navegación popup.
  */
 
-}
-
 .popup-overlay {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 1000;
     padding: 28px;
-    background: rgba(7, 27, 51, .58);
+    background: rgba(7, 27, 51, .72);
     backdrop-filter: blur(4px)
 }
 
@@ -169,7 +167,7 @@ body.modo-popup .hero {
 
 body.modo-popup {
     background:
-        linear-gradient(180deg, #eef6fc 0%, #f8fbfe 100%);
+        #eef3f8;
 }
 
 /* Oculta toda navegación del sistema dentro de popups */
@@ -515,4 +513,49 @@ body.modo-popup .barra-accion-regresar,
     position: fixed;
     inset: 0;
     z-index: 99999;
+}
+
+/* Contraste de ventanas emergentes: superficie sólida y marco definido. */
+.popup-contenido {
+    background: #ffffff;
+    border: 1px solid #9fb7cc;
+    box-shadow: 0 28px 80px rgba(3, 17, 31, .48), 0 0 0 3px rgba(255, 255, 255, .14);
+}
+
+.popup-iframe {
+    background: #eef3f8;
+    border-top: 1px solid #c5d5e3;
+}
+
+body.modo-popup .hero {
+    background: #ffffff;
+    border: 1px solid #c5d5e3;
+    border-left: 4px solid var(--azul-800);
+}
+
+body.modo-popup .seccion {
+    background: #ffffff;
+    border-color: #c5d5e3;
+}
+
+/* Alertas de confirmación: no afecta a las notificaciones tipo toast. */
+body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show {
+    background: rgba(7, 27, 51, .72) !important;
+}
+.swal2-popup:not(.swal2-toast) {
+    border: 1px solid #9fb7cc;
+    box-shadow: 0 24px 65px rgba(3, 17, 31, .42);
+}
+
+/* Los avisos breves no oscurecen la página ni generan sombras negras. */
+body.swal2-toast-shown .swal2-container,
+.swal2-container.swal2-no-backdrop {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+.swal2-popup.swal2-toast {
+    background: #fff;
+    border: 1px solid #c5d5e3;
+    box-shadow: 0 3px 12px rgba(18, 63, 104, .12) !important;
 }

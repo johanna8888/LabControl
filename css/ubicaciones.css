@@ -397,7 +397,7 @@
     min-width: 160px;
 }
 
-.celda-movimiento {
+.datos-movimiento {
     display: grid;
     gap: 5px;
     justify-items: start;
@@ -706,3 +706,22 @@ a.lugar-recorrido:focus-visible {
         align-items: stretch;
     }
 }
+
+/* Historial compacto: mantener las celdas como celdas de tabla. */
+.tabla-historial { table-layout: fixed; min-width: 1050px; }
+.tabla-historial th:first-child, .tabla-historial td:first-child { width: 24%; }
+.tabla-historial th:nth-child(2), .tabla-historial td:nth-child(2) { width: 16%; min-width: 0; }
+.tabla-historial th:nth-child(3) { width: 25%; }
+.tabla-historial th:nth-child(4) { width: 23%; }
+.tabla-historial th:nth-child(5) { width: 12%; }
+.tabla-historial .celda-movimiento { display: table-cell; }
+.tabla-historial td { overflow-wrap: break-word; word-break: normal; }
+.tabla-historial .fecha-movimiento { white-space: nowrap; }
+.tabla-historial .folio-movimiento { white-space: normal; overflow-wrap: break-word; }
+.tabla-historial .etiqueta { white-space: nowrap; }
+.celda-articulos-movimiento .boton { margin-top: 8px; white-space: nowrap; }
+
+/* Buscadores independientes dentro de Ver contenido. */
+.filtro-contenido-ubicacion { margin: 1rem 0; }
+.filtro-contenido-ubicacion input { width: 100%; }
+.filtro-contenido-ubicacion p { margin: .4rem 0 0; }

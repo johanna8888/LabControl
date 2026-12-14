@@ -86,14 +86,7 @@ $consulta = $conexion->prepare("
         usuario.vUsuario,
         corregido.vFolioMovimiento AS folioCorregido,
         correccion.vFolioMovimiento AS folioCorreccion,
-        (SELECT COUNT(*) FROM tbl_movimientos_ubicacion_detalle detalle WHERE detalle.idMovimiento = movimiento.idMovimiento) AS cantidad,
-        (
-            SELECT GROUP_CONCAT(DISTINCT articulo.vNombre ORDER BY articulo.vNombre SEPARATOR ', ')
-            FROM tbl_movimientos_ubicacion_detalle detalle
-            INNER JOIN tbl_unidades_inventario unidad ON unidad.idUnidadInventario = detalle.idUnidadInventario
-            INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
-            WHERE detalle.idMovimiento = movimiento.idMovimiento
-        ) AS articulos
+        (SELECT COUNT(*) FROM tbl_movimientos_ubicacion_detalle detalle WHERE detalle.idMovimiento = movimiento.idMovimiento) AS cantidad
     FROM tbl_movimientos_ubicacion movimiento
     LEFT JOIN tbl_ubicaciones origen ON origen.idUbicacion = movimiento.idUbicacionOrigen
     LEFT JOIN tbl_ubicaciones origenSuperior ON origenSuperior.idUbicacion = origen.idUbicacionPadre
@@ -198,7 +191,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
             <thead>
                 <tr>
                     <th>Movimiento</th>
-                    <th>Artículo</th>
+                    <th>Artículos</th>
                     <th>Recorrido</th>
                     <th>Registró y motivo</th>
                     <th><span class="sr-only">Acciones</span></th>
@@ -219,6 +212,7 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                     ?>
                     <tr>
                         <td class="celda-movimiento">
+                            <div class="datos-movimiento">
                             <span class="etiqueta <?= $claseTipo ?>"><?= escaparTexto($nombreTipo) ?></span>
                             <span class="fecha-movimiento"><?= escaparTexto(date('d/m/Y · H:i', strtotime($movimiento['dtFechaMovimiento']))) ?></span>
                             <span class="folio-movimiento"><?= escaparTexto($movimiento['vFolioMovimiento']) ?></span>
@@ -228,10 +222,12 @@ $sufijoPopup = $esModoPopup ? '&popup=1' : '';
                             <?php if ($movimiento['folioCorreccion']): ?>
                                 <span class="nota-movimiento">Corregido con el <?= escaparTexto($movimiento['folioCorreccion']) ?></span>
                             <?php endif; ?>
+                            </div>
                         </td>
-                        <td>
-                            <strong><?= escaparTexto($movimiento['articulos'] ?? '—') ?></strong>
+                        <td class="celda-articulos-movimiento">
                             <span class="texto-suave d-block"><?= $cantidad ?> <?= $cantidad === 1 ? 'unidad' : 'unidades' ?></span>
+                            <?php $urlArticulos = 'articulos_movimiento.php?' . http_build_query(['id' => (int)$movimiento['idMovimiento'], 'retorno' => http_build_query($_GET)]); ?>
+                            <a class="boton boton-secundario" href="<?= escaparTexto($urlArticulos . $sufijoPopup) ?>" <?= $esModoPopup ? '' : 'data-popup-url="' . escaparTexto($urlArticulos) . '"' ?>>Ver artículos</a>
                         </td>
                         <td>
                             <div class="recorrido-movimiento">

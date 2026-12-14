@@ -9,12 +9,24 @@ if ($idUnidad) {
         SELECT unidad.*, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
         FROM tbl_unidades_inventario unidad
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
-        WHERE unidad.idUnidadInventario = ?
+        WHERE unidad.idUnidadInventario = ? AND unidad.bActivo = 1 AND articulo.bActivo = 1
     ");
     $consulta->execute([$idUnidad]);
     $articulo = $consulta->fetch();
+    if (!$articulo) { http_response_code(404); exit('El artículo no existe o está inactivo.'); }
 }
 
+$modoGrupo = $articulo && $articulo['eTipoInventario'] === 'CONTABLE' && ($_GET['grupo'] ?? '') === '1';
+$unidadesGrupo = [];
+if ($modoGrupo) {
+    $qGrupo = $conexion->prepare('SELECT idUnidadInventario,vNumeroInventario,vNumeroResguardo FROM tbl_unidades_inventario WHERE idArticulo=? AND bActivo=1 ORDER BY idUnidadInventario');
+    $qGrupo->execute([$articulo['idArticulo']]);
+    $unidadesGrupo = $qGrupo->fetchAll();
+    $modoGrupo = count($unidadesGrupo) > 1 && (int)$unidadesGrupo[0]['idUnidadInventario'] === (int)$idUnidad;
+}
+require_once dirname(__DIR__, 2) . '/includes/componentes.php';
+$seleccionComponentes = $idUnidad ? array_column(componentesUnidad($conexion,$idUnidad),'idUnidadInventario') : [];
+$candidatosComponentes = $conexion->query("SELECT u.idUnidadInventario,u.idArticulo,u.idUbicacion,u.vNumeroSerie,u.vNumeroInventario,u.vNumeroResguardo,u.eDisponibilidad,u.bActivo,a.vNombre,a.vMarcaModelo,a.eTipoInventario,l.vNombreUbicacion,superior.vNombreUbicacion AS vNombreSuperior,c.idUnidadPadre FROM tbl_unidades_inventario u JOIN tbl_articulos a ON a.idArticulo=u.idArticulo LEFT JOIN tbl_ubicaciones l ON l.idUbicacion=u.idUbicacion LEFT JOIN tbl_ubicaciones superior ON superior.idUbicacion=l.idUbicacionPadre LEFT JOIN tbl_componentes_unidad c ON c.idUnidadHija=u.idUnidadInventario WHERE (u.bActivo=1 AND a.bActivo=1 AND NOT EXISTS(SELECT 1 FROM tbl_componentes_unidad x WHERE x.idUnidadPadre=u.idUnidadInventario)) OR c.idUnidadPadre IS NOT NULL ORDER BY a.vNombre,u.idUnidadInventario")->fetchAll();
 $ubicaciones = consultarUbicacionesParaSelect($conexion);
 $idUbicacionActual = isset($articulo['idUbicacion']) ? (int)$articulo['idUbicacion'] : null;
 $ubicacionActualInactiva = null;
@@ -48,7 +60,6 @@ if ($idUnidad) {
     <div>
         <p class="hero-etiqueta">Inventario</p>
         <h1><?= $articulo ? 'Editar artículo' : 'Agregar artículo' ?></h1>
-        <p>Captura la información del equipo. La imagen es opcional.</p>
     </div>
 </section>
 
@@ -60,7 +71,11 @@ if ($idUnidad) {
         <input type="hidden" name="popup" value="1">
     <?php endif; ?>
 
-    <div class="formulario-grid">
+    <?php if ($modoGrupo): ?>
+        <input type="hidden" name="editarGrupo" value="1">
+        <p class="texto-suave">Nombre y modelo se aplican a las <?= count($unidadesGrupo) ?> unidades. Las imágenes de esta ficha se muestran en los detalles del grupo. Los demás datos corresponden a la unidad de referencia; para modificar otra unidad, usa la opción inferior.</p>
+    <?php endif; ?>
+    <div class="formulario-grid formulario-registro-articulo">
         <div class="campo">
             <label for="nombreArticulo">Nombre del artículo</label>
             <input id="nombreArticulo" type="text" name="nombre" required minlength="2" maxlength="150"
@@ -79,13 +94,23 @@ if ($idUnidad) {
 
         <div class="campo">
             <label for="tipoInventarioSelect">Tipo de inventario</label>
-            <select id="tipoInventarioSelect" name="tipoInventario" required>
+            <select id="tipoInventarioSelect" name="tipoInventario" disabled>
+                <option value="AUTO">Se determina al guardar</option>
                 <option value="CONTABLE" <?= ($articulo['eTipoInventario'] ?? '') === 'CONTABLE' ? 'selected' : '' ?>>Contable</option>
                 <option value="NO_CONTABLE" <?= ($articulo['eTipoInventario'] ?? '') === 'NO_CONTABLE' ? 'selected' : '' ?>>No contable</option>
             </select>
-            <small>Contable para los artículos que correspondan a esa clasificación; en tu caso, los kits.</small>
+            <small>Automático al guardar: sin serie o con nombre, modelo y serie compartidos, contable. Serie única: no contable.</small>
         </div>
 
+
+        <div class="campo campo-identificador-individual">
+            <label for="serieArticulo">Número de serie</label>
+            <input id="serieArticulo" type="text" name="serie" maxlength="120" <?= $modoGrupo ? 'readonly' : '' ?>
+                   placeholder="Ej. VPL-DX140"
+                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._\/ \-]*"
+                   value="<?= escaparTexto($articulo['vNumeroSerie'] ?? '') ?>">
+            <small>Si registras un lote, todas las unidades compartirán esta serie. Puede quedar vacío.</small>
+        </div>
 
         <?php if (!$articulo): ?>
         <div
@@ -97,10 +122,7 @@ if ($idUnidad) {
                 <div>
                     <span class="etiqueta-formulario">Registro por lote</span>
                     <h3>Agregar varias unidades del mismo artículo</h3>
-                    <p>
-                        Para artículos contables puedes registrar varias unidades en una sola operación.
-                        En Inventario contable se mostrarán agrupadas como un solo artículo.
-                    </p>
+                    <p>Indica cuántas unidades deseas registrar.</p>
                 </div>
 
                 <div class="campo cantidad-lote">
@@ -117,18 +139,14 @@ if ($idUnidad) {
                 </div>
             </div>
 
-            <div class="nota-lote">
-                <strong>Datos comunes:</strong>
-                ubicación, responsable, posibilidad de préstamo, observaciones e imágenes se aplicarán al lote.
-            </div>
-
-            <div id="identificadoresLote" class="tabla-lote-identificadores">
+            <details id="identificadoresLote" class="tabla-lote-identificadores" hidden>
+                <summary>Agregar números de inventario o resguardo (opcional)</summary>
                 <div class="tabla-responsive">
                     <table>
                         <thead>
                             <tr>
                                 <th>Unidad</th>
-                                <th>Número de serie</th>
+                                
                                 <th>Número de inventario</th>
                                 <th>Número de resguardo</th>
                             </tr>
@@ -139,7 +157,7 @@ if ($idUnidad) {
                 <small>
                     Los identificadores son opcionales, pero si capturas números de inventario deben ser únicos.
                 </small>
-            </div>
+            </details>
         </div>
         <?php endif; ?>
 
@@ -168,7 +186,7 @@ if ($idUnidad) {
                 <?= renderizarOpcionesUbicacion($ubicaciones, $idUbicacionActual) ?>
                 <option value="OTRA">+ Otra ubicación...</option>
             </select>
-            <small>Puede ser directamente el laboratorio, aula o almacén; las gavetas y cajas son opcionales.</small>
+            <small>Indica dónde se encuentra físicamente el artículo.</small>
         </div>
 
         <?php if ($articulo): ?>
@@ -201,15 +219,6 @@ if ($idUnidad) {
                 Puedes seleccionar uno existente o registrar uno nuevo.
                 Si es estudiante o docente, su identificador quedará asociado permanentemente con su nombre.
             </small>
-        </div>
-
-        <div class="campo campo-identificador-individual">
-            <label for="serieArticulo">Número de serie</label>
-            <input id="serieArticulo" type="text" name="serie" maxlength="120"
-                   placeholder="Ej. VPL-DX140"
-                   pattern="[A-Za-z0-9ÁÉÍÓÚáéíóúÑñ._\/ \-]*"
-                   value="<?= escaparTexto($articulo['vNumeroSerie'] ?? '') ?>">
-            <small>Identificador de fábrica. Puede quedar vacío si el equipo no tiene serie.</small>
         </div>
 
         <div class="campo campo-identificador-individual">
@@ -305,13 +314,69 @@ if ($idUnidad) {
         </div>
     </div>
 
+    <details id="panelComponentes" class="panel-componentes" <?= $seleccionComponentes ? 'open' : '' ?>>
+        <summary><span>Contenido del artículo <small>Opcional · cajas y kits · Clic para desplegar</small></span><span id="contadorComponentes" class="contador-componentes" aria-live="polite"><?= count($seleccionComponentes) ?> unidades</span></summary>
+        <div class="contenido-componentes">
+            <input type="hidden" name="editarComponentes" value="1">
+            <p class="texto-suave">Busca artículos de la ubicación seleccionada o registra componentes nuevos.</p>
+            <div class="campo">
+                <label for="buscarComponente">Buscar artículos existentes</label>
+                <div class="buscador-select" id="buscadorComponentes">
+                    <input type="search" id="buscarComponente" class="entrada-busqueda-equipo" placeholder="Nombre, modelo, serie o inventario…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultadosComponentes">
+                    <div id="resultadosComponentes" class="lista-resultados-equipo" role="listbox" hidden></div>
+                </div>
+                <small id="ayudaComponentes">Escribe para ver coincidencias. Solo se ofrecen unidades disponibles de la misma ubicación.</small>
+            </div>
+            <select id="componentesUnidad" name="componentesUnidad[]" multiple hidden aria-hidden="true" tabindex="-1">
+            <?php foreach($candidatosComponentes as $c):
+                $id = (int)$c['idUnidadInventario'];
+                $seleccionado = in_array($id,$seleccionComponentes);
+                if ($id === (int)$idUnidad || (!$seleccionado && ($c['idUnidadPadre'] || !$c['bActivo'] || $c['eDisponibilidad'] !== 'DISPONIBLE'))) continue;
+                $identificacion = implode(' · ',array_filter([$c['vNumeroSerie'],$c['vNumeroInventario'],$c['vNumeroResguardo']],fn($v)=>$v!==null && trim($v)!==''));
+                $ruta = $c['vNombreUbicacion'] ? rutaUbicacion($c['vNombreUbicacion'],$c['vNombreSuperior']) : 'Sin ubicación';
+            ?>
+                <option value="<?= $id ?>" data-articulo="<?= (int)$c['idArticulo'] ?>" data-tipo="<?= escaparTexto($c['eTipoInventario']) ?>" data-serie="<?= escaparTexto($c['vNumeroSerie']??'') ?>" data-ubicacion="<?= escaparTexto((string)$c['idUbicacion']) ?>" data-nombre="<?= escaparTexto($c['vNombre']) ?>" data-modelo="<?= escaparTexto($c['vMarcaModelo']??'') ?>" data-identificacion="<?= escaparTexto($identificacion) ?>" data-ruta="<?= escaparTexto($ruta) ?>" data-estado="<?= escaparTexto($c['eDisponibilidad']) ?>" data-activo="<?= (int)$c['bActivo'] ?>" <?= $seleccionado ? 'selected' : '' ?>><?= escaparTexto($c['vNombre'].' · '.$ruta.' · #'.$id) ?></option>
+            <?php endforeach; ?>
+            </select>
+            <div id="cantidadComponente" class="cantidad-componente" hidden>
+                <div><strong id="nombreGrupoComponente"></strong><small id="maximoComponente"></small></div>
+                <div class="campo"><label for="unidadesComponente">Cantidad</label><input id="unidadesComponente" type="number" min="1" value="1" step="1"></div>
+                <button type="button" class="boton" id="confirmarComponente">Añadir</button>
+                <button type="button" class="boton boton-secundario" id="cancelarComponente">Cancelar</button>
+            </div>
+            <div class="seleccion-componentes"><h3>Contenido seleccionado</h3><div id="seleccionComponentesVisual"></div></div>
+            <div class="componentes-nuevos"><button type="button" class="boton boton-secundario" id="agregarComponente">+ Registrar componente nuevo</button>
+                <div id="nuevosComponentes"></div>
+                <template id="plantillaComponente"><div data-componente class="fila-componente-nuevo">
+                    <div class="campo"><label>Nombre</label><input name="componenteNombre[]" maxlength="150" required></div>
+                    <div class="campo"><label>Marca/modelo</label><input name="componenteModelo[]" maxlength="150"></div>
+                    <div class="campo"><label>Cantidad</label><input type="number" name="componenteCantidad[]" min="1" max="100" value="1" required></div>
+                    <button type="button" class="boton boton-secundario" data-quitar-componente aria-label="Quitar componente nuevo">Quitar</button>
+                </div></template>
+                <small>Para componentes con serie o inventario, regístralos individualmente y selecciónalos con el buscador.</small>
+            </div>
+        </div>
+    </details>
     <div class="acciones-formulario">
         <button class="boton" type="submit">Guardar</button>
         <?php if ($articulo): ?>
-            <a class="boton boton-peligro" data-confirmar="¿Deseas retirar este artículo?" href="eliminar.php?id=<?= (int)$articulo['idUnidadInventario'] ?>">Eliminar</a>
+            <a class="boton boton-peligro" href="eliminar_unidades.php?articulo=<?= (int)$articulo['idArticulo'] ?><?= !$modoGrupo ? '&unidad=' . (int)$articulo['idUnidadInventario'] : '' ?><?= $esModoPopup ? '&popup=1' : '' ?>">Eliminar unidades</a>
         <?php endif; ?>
     </div>
 </form>
+<?php if ($modoGrupo): ?>
+<details class="panel-componentes">
+    <summary>Editar otra unidad (opcional)</summary>
+    <form class="formulario contenido-componentes" action="formulario.php" method="get">
+        <?php if ($esModoPopup): ?><input type="hidden" name="popup" value="1"><?php endif; ?>
+        <div class="campo"><label for="unidadGrupoEditar">Unidad</label><select id="unidadGrupoEditar" name="id" required>
+        <?php foreach ($unidadesGrupo as $u): ?>
+            <option value="<?= (int)$u['idUnidadInventario'] ?>"><?= escaparTexto('Unidad #'.$u['idUnidadInventario'].($u['vNumeroInventario'] ? ' · Inv. '.$u['vNumeroInventario'] : '').($u['vNumeroResguardo'] ? ' · Resg. '.$u['vNumeroResguardo'] : '')) ?></option>
+        <?php endforeach; ?>
+        </select></div><button class="boton boton-secundario" type="submit">Editar unidad</button>
+    </form>
+</details>
+<?php endif; ?>
 
 <div id="modalNuevaUbicacion" class="modal-interno modal-ubicacion" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="tituloNuevaUbicacion">
     <div class="modal-interno-contenido modal-ubicacion-contenido">
