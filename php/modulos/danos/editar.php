@@ -47,6 +47,7 @@ if (!$reporte) {
         action="guardar_edicion.php"
         method="post"
         enctype="multipart/form-data"
+        data-avisar-cambios
     >
         <?php if ($esModoPopup): ?>
         <input type="hidden" name="popup" value="1">

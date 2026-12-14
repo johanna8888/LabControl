@@ -1,12 +1,11 @@
 <?php
 require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 
-$textoBusqueda = trim($_GET['buscar'] ?? '');
+$filtros = leerFiltrosInventario();
+$textoBusqueda = $filtros['buscar'];
 $paginaActual = obtenerPaginaActual();
 
-$resultado = consultarInventarioNoContable($conexion, [
-    'buscar' => $textoBusqueda
-], $paginaActual, 12);
+$resultado = consultarInventarioNoContable($conexion, $filtros, $paginaActual, 12);
 
 $unidades = $resultado['registros'];
 $paginacion = $resultado['paginacion'];
@@ -29,7 +28,7 @@ $paginacion = $resultado['paginacion'];
 </section>
 
 <section class="seccion">
-    <form class="buscador-inventario-general" method="get" data-tipo-inventario="no_contable">
+    <form class="filtros-inventario-avanzados" method="get" data-tipo-inventario="no_contable">
         <div class="campo">
             <label for="campoBuscarNoContable">Buscar</label>
             <input
@@ -40,9 +39,21 @@ $paginacion = $resultado['paginacion'];
                 maxlength="150"
                 autocomplete="off"
                 value="<?= escaparTexto($textoBusqueda) ?>"
-                placeholder="Nombre, marca, modelo, serie, ubicación, responsable..."
+                placeholder="Nombre, serie, inventario, ubicación o código UBI-..."
             >
         </div>
+        <?= renderizarFiltrosUbicacionInventario($conexion, $filtros, 'filtroNoContable') ?>
+
+        <div class="campo">
+            <label for="filtroNoContableDisponibilidad">Disponibilidad</label>
+            <select id="filtroNoContableDisponibilidad" name="disponibilidad">
+                <option value="">Todas</option>
+                <option value="DISPONIBLE" <?= $filtros['disponibilidad'] === 'DISPONIBLE' ? 'selected' : '' ?>>Disponible</option>
+                <option value="PRESTADO" <?= $filtros['disponibilidad'] === 'PRESTADO' ? 'selected' : '' ?>>Prestado</option>
+                <option value="NO_DISPONIBLE" <?= $filtros['disponibilidad'] === 'NO_DISPONIBLE' ? 'selected' : '' ?>>No disponible</option>
+            </select>
+        </div>
+
         <button class="boton" type="submit">Buscar</button>
     </form>
 
@@ -71,7 +82,7 @@ $paginacion = $resultado['paginacion'];
                 <?php foreach ($unidades as $unidad): ?>
                     <tr>
                         <td><?= escaparTexto($unidad['vNombre']) ?></td>
-                        <td><?= escaparTexto($unidad['vNombreUbicacion'] ?: 'Sin ubicación') ?></td>
+                        <td><?= escaparTexto(textoUbicacionListado($unidad)) ?></td>
                         <td>
                             <span class="etiqueta <?= $unidad['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla' ?>">
                                 <?= escaparTexto($unidad['eDisponibilidad']) ?>

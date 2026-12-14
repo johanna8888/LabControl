@@ -10,10 +10,21 @@ function abrirPopup(urlOriginal) {
     const popup  = document.getElementById('popupGlobal');
     const iframe = document.getElementById('popupIframe');
 
-    if (!popup || !iframe) return;
-
     const url = new URL(urlOriginal, window.location.href);
+    if (url.origin !== window.location.origin) return;
     url.searchParams.set('popup', '1');
+
+    // Dentro del iframe no existe otro popup global. Navegar en el mismo
+    // marco permite que el historial del popup padre registre la nueva ficha.
+    if (!popup || !iframe) {
+        if (window.parent !== window) {
+            window.location.assign(url.toString());
+        } else {
+            url.searchParams.delete('popup');
+            window.location.assign(url.toString());
+        }
+        return;
+    }
 
     iframe.src = url.toString();
     popup.classList.add('abierto');
@@ -24,12 +35,18 @@ function abrirPopup(urlOriginal) {
 
 /**
  * Cierra el popup global y limpia el iframe.
+ * Si dentro de la ventana se completó una operación (guardar, trasladar,
+ * corregir…), recarga la página de atrás para que muestre los datos nuevos.
+ * Con { recargar: false } no recarga (quien llama se encarga).
  */
-function cerrarPopup() {
+function cerrarPopup(opciones = {}) {
     const popup  = document.getElementById('popupGlobal');
     const iframe = document.getElementById('popupIframe');
 
     if (!popup) return;
+
+    const recargar = opciones.recargar !== false && popup.dataset.huboCambios === '1';
+    delete popup.dataset.huboCambios;
 
     popup.classList.remove('abierto');
     popup.setAttribute('aria-hidden', 'true');
@@ -37,6 +54,10 @@ function cerrarPopup() {
 
     if (iframe) {
         iframe.src = 'about:blank';
+    }
+
+    if (recargar) {
+        window.location.reload();
     }
 }
 
@@ -335,10 +356,21 @@ function aplicarModoPopup() {
 function inicializarMensajesPopup() {
     window.addEventListener('message', (evento) => {
         const dato = evento.data;
+        if (dato?.accion === 'actualizacion-dano-confirmada') {
+            const iframe = document.getElementById('popupIframe');
+            if (!iframe || evento.origin !== window.location.origin || evento.source !== iframe.contentWindow) return;
+            const destino = new URL(window.location.href);
+            destino.searchParams.set('mensaje', String(dato.mensaje || 'Estado actualizado correctamente.'));
+            destino.searchParams.delete('tipo');
+            cerrarPopup({ recargar: false });
+            // Consultar el servidor antes de mostrar el aviso; conserva filtros y página.
+            window.location.replace(destino.toString());
+            return;
+        }
         if (dato === 'cerrar-popup') cerrarPopup();
-        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup(); window.location.reload(); }
+        if (dato === 'recargar-y-cerrar-popup') { cerrarPopup({ recargar: false }); window.location.reload(); }
         if (dato && typeof dato === 'object' && dato.accion === 'recargar-y-cerrar-popup') {
-            cerrarPopup();
+            cerrarPopup({ recargar: false });
             if (window.Swal && dato.mensaje) {
                 Swal.fire({icon:'success', title:'Operación realizada', text:dato.mensaje, confirmButtonText:'Aceptar'})
                     .then(() => window.location.reload());
@@ -359,17 +391,39 @@ function inicializarPopupGlobal() {
 
     if (!popup) return;
 
-    botonCerrar?.addEventListener('click', cerrarPopup);
+    const cerrarConAviso = async () => {
+        if (await puedeSalirDeVentanaEmergente()) cerrarPopup();
+    };
+
+    botonCerrar?.addEventListener('click', cerrarConAviso);
 
     popup.addEventListener('click', (evento) => {
-        if (evento.target === popup) cerrarPopup();
+        if (evento.target === popup) cerrarConAviso();
     });
 
     document.addEventListener('keydown', (evento) => {
-        if (evento.key === 'Escape' && popup.classList.contains('abierto')) {
-            cerrarPopup();
+        if (evento.key === 'Escape' && popup.classList.contains('abierto') && !document.querySelector('.swal2-container')) {
+            cerrarConAviso();
         }
     });
+}
+
+/**
+ * Si la pantalla abierta en la ventana emergente tiene cambios sin guardar,
+ * pregunta antes de cerrarla o de regresar. Devuelve true si se puede salir.
+ */
+async function puedeSalirDeVentanaEmergente() {
+    const iframe = document.getElementById('popupIframe');
+    let ventana = null;
+    try { ventana = iframe?.contentWindow; } catch (_) { ventana = null; }
+
+    if (!ventana || typeof ventana.labcontrolHayCambiosSinGuardar !== 'function' || !ventana.labcontrolHayCambiosSinGuardar()) {
+        return true;
+    }
+
+    if (!(await confirmarDescartarCambios())) return false;
+    ventana.labcontrolDescartarCambios?.();
+    return true;
 }
 
 
@@ -382,6 +436,12 @@ function inicializarMensajesSweetAlert() {
     if (!mensaje) return;
     const texto = mensaje.dataset.mensaje || mensaje.textContent.trim();
     const esError = mensaje.dataset.tipo === 'error';
+    const parametros = new URLSearchParams(window.location.search);
+    if (!esError && parametros.get('actualizado_dano') === '1' && parametros.get('popup') === '1' && window.parent !== window) {
+        mensaje.hidden = true;
+        window.parent.postMessage({accion: 'actualizacion-dano-confirmada', mensaje: texto}, window.location.origin);
+        return;
+    }
     if (window.Swal) {
         mensaje.style.display = 'none';
 
@@ -412,11 +472,86 @@ function inicializarMensajesSweetAlert() {
             confirmButtonText: 'Aceptar'
         });
     }
+
+    /* El aviso ya se mostró: se quita de la dirección para que no se repita al recargar. */
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('mensaje') || url.searchParams.has('tipo')) {
+        url.searchParams.delete('mensaje');
+        url.searchParams.delete('tipo');
+        url.searchParams.delete('actualizado_dano');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
 }
 
 
+/**
+ * Botón "Regresar" de la ventana emergente.
+ * Recuerda las pantallas abiertas dentro de la ventana (por ejemplo,
+ * Ver contenido → Detalles → Editar) y regresa a la anterior. En la primera
+ * pantalla no hay a dónde regresar: el botón se oculta y queda la X.
+ */
 function inicializarBotonRegresarPopup() {
-    const popup=document.getElementById('popupGlobal'), iframe=document.getElementById('popupIframe'), boton=document.getElementById('popupRegresar');
-    if(!popup||!iframe||!boton) return;
-    boton.addEventListener('click',()=>{ try{ const ruta=iframe.contentWindow.location.pathname; if(ruta.includes('/editar.php')||ruta.includes('/formulario.php')){iframe.contentWindow.history.back();return;} }catch(_){ } cerrarPopup(); });
+    const popup = document.getElementById('popupGlobal');
+    const iframe = document.getElementById('popupIframe');
+    const boton = document.getElementById('popupRegresar');
+    if (!popup || !iframe || !boton) return;
+
+    let pantallas = [];
+
+    /* Los avisos (mensaje, tipo) no cuentan como pantallas distintas. */
+    const normalizar = (href) => {
+        const url = new URL(href);
+        url.searchParams.delete('mensaje');
+        url.searchParams.delete('tipo');
+        url.hash = '';
+        return url.toString();
+    };
+
+    const actualizarBoton = () => { boton.hidden = pantallas.length <= 1; };
+
+    iframe.addEventListener('load', () => {
+        let href = '';
+        try { href = iframe.contentWindow.location.href; } catch (_) { href = ''; }
+
+        if (!href || href === 'about:blank') {
+            pantallas = [];
+        } else {
+            /* Una página con aviso de éxito indica que se guardó algo. */
+            const parametros = new URL(href).searchParams;
+            if (parametros.get('mensaje') && parametros.get('tipo') !== 'error') {
+                popup.dataset.huboCambios = '1';
+            }
+
+            const actual = normalizar(href);
+            const posicion = pantallas.lastIndexOf(actual);
+            /* Si ya se había visitado (por ejemplo, al volver después de guardar),
+               se descartan las pantallas posteriores; si no, se agrega. */
+            if (posicion >= 0) pantallas = pantallas.slice(0, posicion + 1);
+            else pantallas.push(actual);
+        }
+        actualizarBoton();
+    });
+
+    boton.addEventListener('click', async () => {
+        if (!(await puedeSalirDeVentanaEmergente())) return;
+        if (pantallas.length <= 1) {
+            cerrarPopup();
+            return;
+        }
+        pantallas.pop();
+        iframe.contentWindow.location.replace(pantallas[pantallas.length - 1]);
+    });
+
+    actualizarBoton();
+}
+
+
+/**
+ * Si el navegador muestra una página guardada en su caché al usar "Atrás",
+ * se vuelve a pedir al servidor para no mostrar datos viejos.
+ */
+function inicializarRecargaAlVolver() {
+    window.addEventListener('pageshow', (evento) => {
+        if (evento.persisted) window.location.reload();
+    });
 }

@@ -223,69 +223,7 @@ $finRegistro = min($offset + $porPagina, $totalRegistros);
         </table>
     </div>
 
-    <?php if ($totalPaginas > 1): ?>
-    <nav class="paginacion paginacion-reportes" aria-label="Paginación del reporte">
-        <?php if ($paginaActual > 1): ?>
-            <a
-                class="paginacion-enlace"
-                href="?pagina=<?= $paginaActual - 1 ?>#foco-reportes"
-            >
-                ← Anterior
-            </a>
-        <?php else: ?>
-            <span class="paginacion-enlace deshabilitado">← Anterior</span>
-        <?php endif; ?>
-
-        <div class="paginacion-numeros">
-            <?php
-            $inicioPagina = max(1, $paginaActual - 2);
-            $finPagina = min($totalPaginas, $paginaActual + 2);
-
-            if ($inicioPagina > 1): ?>
-                <a class="paginacion-enlace" href="?pagina=1#foco-reportes">1</a>
-                <?php if ($inicioPagina > 2): ?>
-                    <span class="paginacion-separador">…</span>
-                <?php endif; ?>
-            <?php endif; ?>
-
-            <?php for ($pagina = $inicioPagina; $pagina <= $finPagina; $pagina++): ?>
-                <?php if ($pagina === $paginaActual): ?>
-                    <span class="paginacion-enlace activo" aria-current="page"><?= $pagina ?></span>
-                <?php else: ?>
-                    <a
-                        class="paginacion-enlace"
-                        href="?pagina=<?= $pagina ?>#foco-reportes"
-                    >
-                        <?= $pagina ?>
-                    </a>
-                <?php endif; ?>
-            <?php endfor; ?>
-
-            <?php if ($finPagina < $totalPaginas): ?>
-                <?php if ($finPagina < $totalPaginas - 1): ?>
-                    <span class="paginacion-separador">…</span>
-                <?php endif; ?>
-                <a
-                    class="paginacion-enlace"
-                    href="?pagina=<?= $totalPaginas ?>#foco-reportes"
-                >
-                    <?= $totalPaginas ?>
-                </a>
-            <?php endif; ?>
-        </div>
-
-        <?php if ($paginaActual < $totalPaginas): ?>
-            <a
-                class="paginacion-enlace"
-                href="?pagina=<?= $paginaActual + 1 ?>#foco-reportes"
-            >
-                Siguiente →
-            </a>
-        <?php else: ?>
-            <span class="paginacion-enlace deshabilitado">Siguiente →</span>
-        <?php endif; ?>
-    </nav>
-    <?php endif; ?>
+    <?= renderizarPaginacion($paginaActual, $totalPaginas, 'foco-reportes') ?>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>

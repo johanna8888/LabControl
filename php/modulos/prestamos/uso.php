@@ -49,7 +49,7 @@ $equiposUtilizados = $consultaUso->fetchAll();
         </div>
     <?php else: ?>
         <div class="tabla-responsive">
-            <table>
+            <table data-paginar="10">
                 <thead>
                     <tr>
                         <th>Posición</th>

@@ -21,6 +21,18 @@ function construirUrl(string $ruta): string
 }
 
 /**
+ * URL de un archivo CSS o JS con su fecha de modificación como versión,
+ * para que el navegador descargue la copia nueva tras una actualización.
+ */
+function urlRecurso(string $ruta): string
+{
+    $archivo = dirname(__DIR__, 2) . '/' . ltrim($ruta, '/');
+    $version = is_file($archivo) ? (string)filemtime($archivo) : '1';
+
+    return construirUrl($ruta) . '?v=' . $version;
+}
+
+/**
  * Redirecciona al usuario a una ruta interna del sistema y detiene la ejecución.
  */
 function redireccionar(string $ruta): never
@@ -88,24 +100,25 @@ function renderizarPaginacion(
         return '';
     }
 
-    $parametrosActuales = !empty($parametrosBase) ? $parametrosBase : $_GET;
+    $parametrosActuales = $parametrosBase ?: $_GET;
     unset($parametrosActuales['pagina']);
-
-    
-
+    $paginaActual = max(1, min($paginaActual, $totalPaginas));
+    $inicio = max(1, min($paginaActual - 1, $totalPaginas - 2));
+    $paginas = array_unique(array_merge([1, $totalPaginas], range($inicio, min($inicio + 2, $totalPaginas))));
+    sort($paginas);
+    $enlace = function ($pagina, $texto, $etiqueta) use ($parametrosActuales, $ancla) {
+        $url = '?' . http_build_query(array_merge($parametrosActuales, ['pagina' => $pagina])) . ($ancla ? '#' . rawurlencode($ancla) : '');
+        return '<a href="' . escaparTexto($url) . '" data-pagina="' . $pagina . '" aria-label="' . escaparTexto($etiqueta) . '">' . $texto . '</a>';
+    };
     $html = '<nav class="paginacion" aria-label="Paginación">';
-
-    for ($pagina = 1; $pagina <= $totalPaginas; $pagina++) {
-        $parametros = array_merge($parametrosActuales, ['pagina' => $pagina]);
-        $url = '?' . http_build_query($parametros) . '#foco-inventario';
-
-        if ($pagina === $paginaActual) {
-            $html .= '<span class="actual" aria-current="page">' . $pagina . '</span>';
-        } else {
-            $html .= '<a href="' . escaparTexto($url) . '" data-pagina="' . $pagina . '">' . $pagina . '</a>';
-        }
+    $html .= $paginaActual > 1 ? $enlace($paginaActual - 1, '‹', 'Página anterior') : '<span class="deshabilitado" aria-disabled="true" aria-label="Página anterior">‹</span>';
+    $anterior = 0;
+    foreach ($paginas as $pagina) {
+        if ($pagina - $anterior > 1) $html .= '<span class="separador-paginacion" aria-hidden="true">…</span>';
+        $html .= $pagina === $paginaActual ? '<span class="actual" aria-current="page">' . $pagina . '</span>' : $enlace($pagina, $pagina, 'Página ' . $pagina);
+        $anterior = $pagina;
     }
-
+    $html .= $paginaActual < $totalPaginas ? $enlace($paginaActual + 1, '›', 'Página siguiente') : '<span class="deshabilitado" aria-disabled="true" aria-label="Página siguiente">›</span>';
     return $html . '</nav>';
 }
 
@@ -214,6 +227,119 @@ function validarNombrePersona(string $nombre, bool $obligatorio = true): ?string
 }
 
 /**
+ * Aplica la búsqueda general y los filtros de ubicación compartidos por los
+ * listados de inventario. Requiere los alias unidad, articulo, ubicacion,
+ * superiorUbicacion y responsable en la consulta.
+ *
+ * Filtros admitidos:
+ *   buscar          texto en artículo, serie, inventario, resguardo, responsable,
+ *                   nombre o código de la ubicación y nombre de su ubicación superior
+ *   ubicacion       "123" ubicación exacta, "p123" ubicación principal con sus
+ *                   gavetas y cajas, "sin" unidades sin ubicación
+ *   tipoUbicacion   LABORATORIO, AULA, ALMACEN, GAVETA o CAJA
+ *   disponibilidad  DISPONIBLE, PRESTADO o NO_DISPONIBLE
+ *   tipoInventario  CONTABLE o NO_CONTABLE
+ */
+function aplicarFiltrosInventario(array $filtros, array &$condiciones, array &$parametros): void
+{
+    $busqueda = mb_substr(trim((string)($filtros['buscar'] ?? $filtros['q'] ?? '')), 0, 150);
+
+    if ($busqueda !== '') {
+        $condiciones[] = "(
+            articulo.vNombre LIKE ? OR articulo.vMarcaModelo LIKE ? OR unidad.vNumeroSerie LIKE ?
+            OR unidad.vNumeroInventario LIKE ? OR unidad.vNumeroResguardo LIKE ?
+            OR ubicacion.vNombreUbicacion LIKE ? OR ubicacion.vCodigoUbicacion LIKE ?
+            OR superiorUbicacion.vNombreUbicacion LIKE ? OR responsable.vNombreResponsable LIKE ? OR articuloCaja.vNombre LIKE ?
+        )";
+        for ($indice = 0; $indice < 10; $indice++) {
+            $parametros[] = "%{$busqueda}%";
+        }
+    }
+
+    $ubicacion = strtolower(trim((string)($filtros['ubicacion'] ?? '')));
+    if ($ubicacion === 'sin') {
+        $condiciones[] = 'unidad.idUbicacion IS NULL';
+    } elseif (preg_match('/^p(\d{1,10})$/', $ubicacion, $coincidencia)) {
+        $condiciones[] = '(ubicacion.idUbicacion = ? OR ubicacion.idUbicacionPadre = ?)';
+        array_push($parametros, (int)$coincidencia[1], (int)$coincidencia[1]);
+    } elseif (preg_match('/^\d{1,10}$/', $ubicacion) && (int)$ubicacion > 0) {
+        $condiciones[] = 'unidad.idUbicacion = ?';
+        $parametros[] = (int)$ubicacion;
+    }
+
+    $tipoUbicacion = (string)($filtros['tipoUbicacion'] ?? '');
+    if (in_array($tipoUbicacion, ['LABORATORIO', 'AULA', 'ALMACEN', 'GAVETA', 'CAJA'], true)) {
+        $condiciones[] = 'ubicacion.eTipoUbicacion = ?';
+        $parametros[] = $tipoUbicacion;
+    }
+
+    $disponibilidad = (string)($filtros['disponibilidad'] ?? '');
+    if (in_array($disponibilidad, ['DISPONIBLE', 'PRESTADO', 'NO_DISPONIBLE'], true)) {
+        $condiciones[] = 'unidad.eDisponibilidad = ?';
+        $parametros[] = $disponibilidad;
+    }
+
+    $tipoInventario = (string)($filtros['tipoInventario'] ?? '');
+    if (in_array($tipoInventario, ['CONTABLE', 'NO_CONTABLE'], true)) {
+        $condiciones[] = 'articulo.eTipoInventario = ?';
+        $parametros[] = $tipoInventario;
+    }
+}
+
+/**
+ * Lee de $_GET los filtros de inventario admitidos, ya normalizados.
+ */
+function leerFiltrosInventario(): array
+{
+    return [
+        'buscar'         => mb_substr(trim((string)($_GET['buscar'] ?? $_GET['q'] ?? '')), 0, 150),
+        'ubicacion'      => preg_match('/^(sin|p?\d{1,10})$/', (string)($_GET['ubicacion'] ?? '')) ? (string)$_GET['ubicacion'] : '',
+        'tipoUbicacion'  => in_array($_GET['tipoUbicacion'] ?? '', ['LABORATORIO', 'AULA', 'ALMACEN', 'GAVETA', 'CAJA'], true) ? $_GET['tipoUbicacion'] : '',
+        'disponibilidad' => in_array($_GET['disponibilidad'] ?? '', ['DISPONIBLE', 'PRESTADO', 'NO_DISPONIBLE'], true) ? $_GET['disponibilidad'] : '',
+        'tipoInventario' => in_array($_GET['tipoInventario'] ?? '', ['CONTABLE', 'NO_CONTABLE'], true) ? $_GET['tipoInventario'] : '',
+        'prestamo'       => in_array($_GET['prestamo'] ?? '', ['SI', 'NO'], true) ? $_GET['prestamo'] : ''
+    ];
+}
+
+/**
+ * Resumen de ubicaciones de varios artículos, sin repetir cantidades:
+ * "Laboratorio L1 / Gaveta 01 · Almacén · Sin ubicación".
+ */
+function consultarResumenDistribucion(PDO $conexion, array $idsArticulos): array
+{
+    $idsArticulos = array_values(array_unique(array_map('intval', $idsArticulos)));
+    if (!$idsArticulos) {
+        return [];
+    }
+
+    $marcas = implode(',', array_fill(0, count($idsArticulos), '?'));
+    $consulta = $conexion->prepare("
+        SELECT unidad.idArticulo, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion AS vNombreSuperior, articuloCaja.vNombre AS vNombreCaja
+        FROM tbl_unidades_inventario unidad
+        LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
+        WHERE unidad.bActivo = 1 AND unidad.idArticulo IN ({$marcas})
+        GROUP BY unidad.idArticulo, unidad.idUbicacion, ubicacion.vNombreUbicacion, superiorUbicacion.vNombreUbicacion, articuloCaja.vNombre
+        ORDER BY unidad.idArticulo, unidad.idUbicacion IS NULL, COALESCE(superiorUbicacion.vNombreUbicacion, ubicacion.vNombreUbicacion), ubicacion.vNombreUbicacion
+    ");
+    $consulta->execute($idsArticulos);
+
+    $resumen = [];
+    foreach ($consulta->fetchAll() as $fila) {
+        $nombre = $fila['vNombreUbicacion'] === null
+            ? 'Sin ubicación'
+            : ($fila['vNombreSuperior'] ? $fila['vNombreSuperior'] . ' / ' . $fila['vNombreUbicacion'] : $fila['vNombreUbicacion']);
+        if (!empty($fila['vNombreCaja'])) $nombre .= ' / ' . $fila['vNombreCaja'];
+        $resumen[(int)$fila['idArticulo']][] = $nombre;
+    }
+
+    return array_map(fn($partes) => implode(' · ', $partes), $resumen);
+}
+
+/**
  * Consulta las unidades de Inventario Completo aplicando búsqueda general y filtros combinados.
  */
 function consultarInventarioCompleto(
@@ -222,36 +348,13 @@ function consultarInventarioCompleto(
     int $paginaActual = 1,
     int $porPagina = 15
 ): array {
-    $busqueda = trim($filtros['buscar'] ?? $filtros['q'] ?? '');
-    $disponibilidad = trim($filtros['disponibilidad'] ?? '');
-    $idUbicacion = !empty($filtros['ubicacion']) ? (int)$filtros['ubicacion'] : null;
     $permitePrestamo = trim($filtros['prestamo'] ?? '');
-
-    if (mb_strlen($busqueda) > 150) {
-        $busqueda = mb_substr($busqueda, 0, 150);
-    }
 
     $condiciones = ['unidad.bActivo = 1', 'articulo.bActivo = 1'];
     $parametros = [];
 
-    if ($busqueda !== '') {
-        $condiciones[] = "(
-            articulo.vNombre LIKE ? OR articulo.vMarcaModelo LIKE ? OR unidad.vNumeroSerie LIKE ?
-            OR unidad.vNumeroInventario LIKE ? OR unidad.vNumeroResguardo LIKE ?
-            OR ubicacion.vNombreUbicacion LIKE ? OR responsable.vNombreResponsable LIKE ?
-        )";
-        for ($i=0; $i<7; $i++) $parametros[] = "%{$busqueda}%";
-    }
+    aplicarFiltrosInventario($filtros, $condiciones, $parametros);
 
-    if (in_array($disponibilidad, ['DISPONIBLE','PRESTADO','NO_DISPONIBLE'], true)) {
-        $condiciones[] = 'unidad.eDisponibilidad = ?';
-        $parametros[] = $disponibilidad;
-    }
-
-    if ($idUbicacion && $idUbicacion > 0) {
-        $condiciones[] = 'unidad.idUbicacion = ?';
-        $parametros[] = $idUbicacion;
-    }
     if ($permitePrestamo === 'SI') $condiciones[] = 'unidad.bPermitePrestamo = 1';
     elseif ($permitePrestamo === 'NO') $condiciones[] = 'unidad.bPermitePrestamo = 0';
 
@@ -262,24 +365,31 @@ function consultarInventarioCompleto(
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
         INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}";
 
-    $consultaTotal = $conexion->prepare('SELECT COUNT(*) ' . $sqlBase);
+    // Una fila por artículo contable o por unidad no contable, antes de paginar.
+    $grupo = "articulo.idArticulo, CASE WHEN articulo.eTipoInventario='CONTABLE' THEN 0 ELSE unidad.idUnidadInventario END";
+    $consultaTotal = $conexion->prepare("SELECT COUNT(*) FROM (SELECT 1 {$sqlBase} GROUP BY {$grupo}) grupos");
     $consultaTotal->execute($parametros);
     $paginacion = calcularPaginacion((int)$consultaTotal->fetchColumn(), $paginaActual, $porPagina);
-
     $consulta = $conexion->prepare("SELECT
-            unidad.idUnidadInventario, articulo.vNombre, ubicacion.vNombreUbicacion,
-            unidad.eDisponibilidad, estado.vNombreEstado,
-            EXISTS(SELECT 1 FROM tbl_reportes_dano rd
-                   WHERE rd.idUnidadInventario=unidad.idUnidadInventario
-                     AND rd.eEstadoReporte='ABIERTO') AS tieneDanoAbierto
+        MIN(unidad.idUnidadInventario) AS idUnidadInventario, articulo.idArticulo,
+        articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario, MAX(unidad.vNumeroSerie) AS serieGrupo,
+        GROUP_CONCAT(DISTINCT CONCAT(CONCAT(CASE WHEN superiorUbicacion.vNombreUbicacion IS NOT NULL THEN CONCAT(superiorUbicacion.vNombreUbicacion, ' / ') ELSE '' END, COALESCE(ubicacion.vNombreUbicacion, 'Sin ubicación')), CASE WHEN articuloCaja.vNombre IS NOT NULL THEN CONCAT(' / ', articuloCaja.vNombre) ELSE '' END) SEPARATOR ' · ') AS ubicaciones,
+        COUNT(*) AS totalUnidades, SUM(unidad.eDisponibilidad='DISPONIBLE') AS totalDisponibles,
+        SUM(unidad.eDisponibilidad='PRESTADO') AS totalPrestadas,
+        SUM(unidad.eDisponibilidad='NO_DISPONIBLE') AS totalNoDisponibles,
+        MIN(unidad.eDisponibilidad) AS eDisponibilidad
         {$sqlBase}
-        ORDER BY articulo.vNombre ASC, unidad.idUnidadInventario ASC
+        GROUP BY {$grupo}, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
+        ORDER BY articulo.vNombre, articulo.idArticulo, MIN(unidad.idUnidadInventario)
         LIMIT {$paginacion['porPagina']} OFFSET {$paginacion['desplazamiento']}");
     $consulta->execute($parametros);
-
     return ['registros'=>$consulta->fetchAll(), 'paginacion'=>$paginacion];
 }
 
@@ -292,10 +402,6 @@ function consultarInventarioContable(
     int $paginaActual = 1,
     int $porPagina = 10
 ): array {
-    $busqueda = trim($filtros['buscar'] ?? $filtros['q'] ?? '');
-    if (mb_strlen($busqueda) > 150) {
-        $busqueda = mb_substr($busqueda, 0, 150);
-    }
 
     $condiciones = [
         "articulo.eTipoInventario = 'CONTABLE'",
@@ -304,20 +410,8 @@ function consultarInventarioContable(
     ];
     $parametros = [];
 
-    if ($busqueda !== '') {
-        $condiciones[] = "(
-            articulo.vNombre LIKE ?
-            OR articulo.vMarcaModelo LIKE ?
-            OR unidad.vNumeroSerie LIKE ?
-            OR unidad.vNumeroInventario LIKE ?
-            OR unidad.vNumeroResguardo LIKE ?
-            OR ubicacion.vNombreUbicacion LIKE ?
-            OR responsable.vNombreResponsable LIKE ?
-        )";
-        for ($indice = 0; $indice < 7; $indice++) {
-            $parametros[] = "%{$busqueda}%";
-        }
-    }
+    unset($filtros['tipoInventario']);
+    aplicarFiltrosInventario($filtros, $condiciones, $parametros);
 
     $where = implode(' AND ', $condiciones);
 
@@ -326,6 +420,10 @@ function consultarInventarioContable(
         FROM tbl_articulos articulo
         INNER JOIN tbl_unidades_inventario unidad ON unidad.idArticulo = articulo.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
     ");
@@ -339,12 +437,17 @@ function consultarInventarioContable(
             articulo.idArticulo,
             articulo.vNombre,
             articulo.vMarcaModelo,
-            GROUP_CONCAT(DISTINCT ubicacion.vNombreUbicacion ORDER BY ubicacion.vNombreUbicacion SEPARATOR ', ') AS ubicaciones,
+            MAX(unidad.vNumeroSerie) AS serieGrupo,
+            GROUP_CONCAT(DISTINCT CONCAT(CONCAT(CASE WHEN superiorUbicacion.vNombreUbicacion IS NOT NULL THEN CONCAT(superiorUbicacion.vNombreUbicacion, ' / ') ELSE '' END, COALESCE(ubicacion.vNombreUbicacion, 'Sin ubicación')), CASE WHEN articuloCaja.vNombre IS NOT NULL THEN CONCAT(' / ', articuloCaja.vNombre) ELSE '' END) SEPARATOR ' · ') AS ubicaciones,
             COUNT(unidad.idUnidadInventario) AS totalUnidades,
             SUM(unidad.eDisponibilidad = 'DISPONIBLE') AS totalDisponibles
         FROM tbl_articulos articulo
         INNER JOIN tbl_unidades_inventario unidad ON unidad.idArticulo = articulo.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
         GROUP BY articulo.idArticulo, articulo.vNombre, articulo.vMarcaModelo
@@ -370,10 +473,6 @@ function consultarInventarioNoContable(
     int $paginaActual = 1,
     int $porPagina = 12
 ): array {
-    $busqueda = trim($filtros['buscar'] ?? $filtros['q'] ?? '');
-    if (mb_strlen($busqueda) > 150) {
-        $busqueda = mb_substr($busqueda, 0, 150);
-    }
 
     $condiciones = [
         "articulo.eTipoInventario = 'NO_CONTABLE'",
@@ -382,20 +481,8 @@ function consultarInventarioNoContable(
     ];
     $parametros = [];
 
-    if ($busqueda !== '') {
-        $condiciones[] = "(
-            articulo.vNombre LIKE ?
-            OR articulo.vMarcaModelo LIKE ?
-            OR unidad.vNumeroSerie LIKE ?
-            OR unidad.vNumeroInventario LIKE ?
-            OR unidad.vNumeroResguardo LIKE ?
-            OR ubicacion.vNombreUbicacion LIKE ?
-            OR responsable.vNombreResponsable LIKE ?
-        )";
-        for ($indice = 0; $indice < 7; $indice++) {
-            $parametros[] = "%{$busqueda}%";
-        }
-    }
+    unset($filtros['tipoInventario']);
+    aplicarFiltrosInventario($filtros, $condiciones, $parametros);
 
     $where = implode(' AND ', $condiciones);
 
@@ -404,6 +491,10 @@ function consultarInventarioNoContable(
         FROM tbl_unidades_inventario unidad
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
     ");
@@ -417,10 +508,17 @@ function consultarInventarioNoContable(
             unidad.idUnidadInventario,
             articulo.vNombre,
             ubicacion.vNombreUbicacion,
+            ubicacion.vCodigoUbicacion,
+            superiorUbicacion.vNombreUbicacion AS vNombreSuperiorUbicacion,
+            articuloCaja.vNombre AS vNombreCaja,
             unidad.eDisponibilidad
         FROM tbl_unidades_inventario unidad
         INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
         LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
+        LEFT JOIN tbl_ubicaciones superiorUbicacion ON superiorUbicacion.idUbicacion = ubicacion.idUbicacionPadre
+        LEFT JOIN tbl_componentes_unidad componenteCaja ON componenteCaja.idUnidadHija = unidad.idUnidadInventario
+        LEFT JOIN tbl_unidades_inventario unidadCaja ON unidadCaja.idUnidadInventario = componenteCaja.idUnidadPadre AND unidadCaja.bActivo = 1
+        LEFT JOIN tbl_articulos articuloCaja ON articuloCaja.idArticulo = unidadCaja.idArticulo AND articuloCaja.bActivo = 1
         LEFT JOIN tbl_responsables responsable ON responsable.idResponsable = unidad.idResponsable
         WHERE {$where}
         ORDER BY articulo.vNombre ASC, unidad.idUnidadInventario ASC
@@ -460,6 +558,90 @@ function guardarMultiplesImagenes(array $archivos, string $carpetaDestino, strin
     return $rutas;
 }
 
+
+/**
+ * Devuelve el token CSRF de la sesión actual (lo crea si no existe).
+ * Se envía en los formularios y peticiones que modifican información.
+ */
+function obtenerTokenCsrf(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf_token'];
+}
+
+/**
+ * Campo oculto con el token CSRF para incluirlo dentro de un <form>.
+ */
+function campoCsrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . escaparTexto(obtenerTokenCsrf()) . '">';
+}
+
+/**
+ * Comprueba el token CSRF recibido por POST o en la cabecera X-CSRF-Token.
+ */
+function tokenCsrfValido(): bool
+{
+    $tokenRecibido = (string)($_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $tokenSesion = (string)($_SESSION['csrf_token'] ?? '');
+
+    return $tokenSesion !== '' && $tokenRecibido !== '' && hash_equals($tokenSesion, $tokenRecibido);
+}
+
+/**
+ * Exige que la petición sea POST y que tenga un token CSRF válido.
+ * Si falla, responde en JSON (peticiones AJAX) o redirige con un mensaje.
+ */
+function exigirPostConCsrf(string $rutaRetorno, bool $respuestaJson = false): void
+{
+    $esPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+
+    if ($esPost && tokenCsrfValido()) {
+        return;
+    }
+
+    $mensaje = 'La solicitud no es válida o la sesión expiró. Recarga la página e inténtalo de nuevo.';
+
+    if ($respuestaJson) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['exito' => false, 'mensaje' => $mensaje], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $separador = str_contains($rutaRetorno, '?') ? '&' : '?';
+    redireccionar($rutaRetorno . $separador . 'tipo=error&mensaje=' . urlencode($mensaje));
+}
+
+/**
+ * Convierte una excepción en un mensaje apto para el usuario.
+ * Solo se muestran los mensajes de validación propios del sistema
+ * (RuntimeException) y los de las reglas de la base de datos
+ * (SQLSTATE 45000). Lo demás se registra en el log del servidor.
+ */
+function mensajeErrorSeguro(Throwable $error, string $mensajeGenerico): string
+{
+    if ($error instanceof PDOException) {
+        $estadoSql = (string)($error->errorInfo[0] ?? $error->getCode());
+
+        if ($estadoSql === '45000' && !empty($error->errorInfo[2])) {
+            return (string)$error->errorInfo[2];
+        }
+
+        error_log('[LabControl] ' . $error->getMessage());
+        return $mensajeGenerico;
+    }
+
+    if ($error instanceof RuntimeException && $error->getMessage() !== '') {
+        return $error->getMessage();
+    }
+
+    error_log('[LabControl] ' . $error->getMessage());
+    return $mensajeGenerico;
+}
 
 /**
  * Asocia una persona registrada como estudiante o docente con el catálogo
@@ -512,4 +694,26 @@ function asociarPersonaConResponsable(PDO $conexion, int $idPersona, string $nom
     $insertar->execute([$nombrePersona, $idPersona]);
 
     return (int)$conexion->lastInsertId();
+}
+
+/** Fila compartida por el inventario completo y su búsqueda AJAX. */
+function renderizarFilaInventarioCompleto(array $u): string {
+    $contable = $u['eTipoInventario'] === 'CONTABLE';
+    $url = 'detalle.php?' . ($contable ? 'idArticulo=' . (int)$u['idArticulo'] : 'idUnidad=' . (int)$u['idUnidadInventario']);
+    $nombre = escaparTexto($u['vNombre']);
+    if ($u['vMarcaModelo']) $nombre .= '<br><small>' . escaparTexto($u['vMarcaModelo']) . '</small>';
+    if (!empty($u['serieGrupo'])) $nombre .= '<br><small>Serie: ' . escaparTexto($u['serieGrupo']) . '</small>';
+    // Mostrar un único estado: disponible si queda alguna unidad disponible.
+    // Los conteos detallados se conservan en la ficha del artículo.
+    $disponibilidad = $contable
+        ? ((int)$u['totalDisponibles'] > 0 ? 'DISPONIBLE' : ((int)$u['totalPrestadas'] > 0 ? 'PRESTADO' : 'NO_DISPONIBLE'))
+        : $u['eDisponibilidad'];
+    $etiquetas = [
+        'DISPONIBLE' => ['etiqueta-verde', 'Disponible'],
+        'PRESTADO' => ['etiqueta-amarilla', 'Prestado'],
+        'NO_DISPONIBLE' => ['etiqueta-roja', 'No disponible'],
+    ];
+    [$clase, $texto] = $etiquetas[$disponibilidad] ?? $etiquetas['NO_DISPONIBLE'];
+    $estado = '<span class="etiqueta ' . $clase . '">' . $texto . '</span>';
+    return '<tr><td>' . $nombre . '</td><td>' . escaparTexto($u['ubicaciones']) . '</td><td>' . (int)$u['totalUnidades'] . '</td><td>' . $estado . '</td><td><a class="boton boton-secundario" href="' . $url . '" data-popup-url="' . $url . '">Ver detalles</a></td></tr>';
 }

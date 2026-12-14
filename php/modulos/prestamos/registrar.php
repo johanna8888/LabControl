@@ -8,6 +8,8 @@ require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 $consultaEquipos = $conexion->query("
     SELECT
         unidad.idUnidadInventario,
+        articulo.idArticulo, articulo.eTipoInventario, unidad.vNumeroResguardo,
+        EXISTS(SELECT 1 FROM tbl_componentes_unidad c WHERE c.idUnidadPadre=unidad.idUnidadInventario) AS esKit,
         articulo.vNombre,
         articulo.vMarcaModelo,
         unidad.vNumeroInventario,
@@ -16,6 +18,7 @@ $consultaEquipos = $conexion->query("
     INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
     INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
     WHERE unidad.bActivo = 1
+      AND articulo.bActivo = 1
       AND unidad.eDisponibilidad = 'DISPONIBLE'
       AND estado.bPermitePrestamo = 1
       AND unidad.bPermitePrestamo = 1
@@ -25,9 +28,21 @@ $consultaEquipos = $conexion->query("
           WHERE reporte.idUnidadInventario = unidad.idUnidadInventario
             AND reporte.eEstadoReporte = 'ABIERTO'
       )
-    ORDER BY articulo.vNombre ASC
+    ORDER BY articulo.vNombre ASC, unidad.idUnidadInventario ASC
 ");
-$equipos = $consultaEquipos->fetchAll();
+$equipos = [];
+foreach ($consultaEquipos->fetchAll() as $u) {
+    $identificadores = array_filter(array_map('trim', [(string)$u['vNumeroInventario'], (string)$u['vNumeroSerie'], (string)$u['vNumeroResguardo']]), fn($v) => $v !== '');
+    $agrupable = $u['eTipoInventario'] === 'CONTABLE';
+    $clave = $agrupable ? 'a'.$u['idArticulo'] : 'u'.$u['idUnidadInventario'];
+    if (!isset($equipos[$clave])) {
+        $nombre = $u['vNombre'] . ($u['vMarcaModelo'] ? ' — '.$u['vMarcaModelo'] : '');
+        if ($agrupable && trim((string)$u['vNumeroSerie']) !== '') $nombre .= ' — Serie: '.$u['vNumeroSerie'];
+        if (!$agrupable) $nombre .= ' — '.($identificadores ? implode(' / ', $identificadores) : 'Unidad #'.$u['idUnidadInventario']);
+        $equipos[$clave] = ['nombre'=>$nombre, 'ids'=>[], 'agrupable'=>$agrupable];
+    }
+    $equipos[$clave]['ids'][] = (int)$u['idUnidadInventario'];
+}
 ?>
 
 <?php if (!$esModoPopup): ?>
@@ -47,7 +62,7 @@ $equipos = $consultaEquipos->fetchAll();
 </section>
 
 <section class="seccion">
-<form class="formulario" action="guardar.php" method="post">
+<form class="formulario" action="guardar.php" method="post" data-avisar-cambios>
     <div class="formulario-grid">
         <div class="campo">
             <label for="nombrePersona">Nombre</label>
@@ -87,18 +102,25 @@ $equipos = $consultaEquipos->fetchAll();
 
         <div class="campo campo-completo">
             <label for="entradaBusquedaEquipo">Equipos del préstamo</label>
-            <div class="buscador-select buscador-multiple" data-buscador-equipo-multiple>
+            <div class="buscador-select buscador-multiple" data-buscador-prestamo-cantidad>
+                <div class="prestamo-busqueda">
                 <input id="entradaBusquedaEquipo" type="search" class="entrada-busqueda-equipo" placeholder="Escribe para buscar equipos disponibles..." autocomplete="off">
-                <div class="equipos-seleccionados"></div>
                 <div class="lista-resultados-equipo" hidden>
-                    <?php foreach ($equipos as $equipo): ?>
-                        <button type="button" class="opcion-equipo" data-id="<?= (int)$equipo['idUnidadInventario'] ?>" data-texto="<?= escaparTexto(strtolower(($equipo['vNombre']??'').' '.($equipo['vMarcaModelo']??'').' '.($equipo['vNumeroInventario']??'').' '.($equipo['vNumeroSerie']??''))) ?>">
-                            <?= escaparTexto(($equipo['vNombre']??'Equipo').' - '.($equipo['vNumeroInventario'] ?: ($equipo['vNumeroSerie'] ?: ($equipo['vMarcaModelo'] ?: 'Sin identificador')))) ?>
+                    <?php foreach ($equipos as $clave => $equipo): ?>
+                        <button type="button" class="opcion-equipo" data-id="<?= escaparTexto($clave) ?>" data-unidades="<?= escaparTexto(json_encode($equipo['ids'])) ?>" data-nombre="<?= escaparTexto($equipo['nombre']) ?>" data-grupo="<?= $equipo['agrupable'] ? '1' : '0' ?>">
+                            <span><?= escaparTexto($equipo['nombre']) ?></span>
+                            <span class="prestamo-disponibilidad"><?= count($equipo['ids']) ?> <?= count($equipo['ids']) === 1 ? 'disponible' : 'disponibles' ?></span>
                         </button>
                     <?php endforeach; ?>
                 </div>
+                </div>
+                <div class="equipos-seleccionados" hidden>
+                    <div class="prestamo-cantidad-cabecera"><span>Artículo</span><span>Cantidad</span><span>Disponibilidad</span><span></span></div>
+                    <div class="prestamo-filas"></div>
+                    <div class="prestamo-resumen"><span>Total a prestar</span><strong data-total-prestamo aria-live="polite">0 unidades</strong></div>
+                </div>
             </div>
-            <small>Empieza a escribir para mostrar únicamente equipos disponibles, sin daño abierto y autorizados para préstamo.</small>
+            <small>Busca un artículo y selecciona la cantidad a prestar. Solo aparecen unidades disponibles y autorizadas.</small>
         </div>
 
         <div class="campo campo-completo">
@@ -113,4 +135,5 @@ $equipos = $consultaEquipos->fetchAll();
 </form>
 </section>
 
+<script src="<?= escaparTexto(urlRecurso('js/prestamo-cantidad.js')) ?>" defer></script>
 <?php require_once dirname(__DIR__, 2) . '/includes/pie.php'; ?>

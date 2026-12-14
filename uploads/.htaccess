@@ -1,0 +1,7 @@
+# Las carpetas de carga solo deben servir imágenes: nunca ejecutar scripts.
+<FilesMatch "\.(php|phtml|phar|php\d|pl|py|cgi|sh|js|html?)$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .phar

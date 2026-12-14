@@ -997,3 +997,51 @@ td {
 }
 
 
+/* =========================================================
+   FILTROS EN TIEMPO REAL (js/filtros.js y js/busqueda.js)
+   ========================================================= */
+
+/* Con JavaScript los resultados se actualizan al escribir; el botón
+   solo se muestra si el filtrado automático no está disponible. */
+.filtro-en-vivo > button[type="submit"],
+.filtro-en-vivo > .boton[type="submit"] {
+    display: none;
+}
+
+.filtrando > :not(form) {
+    opacity: .55;
+    transition: opacity .15s ease;
+}
+
+
+/* =========================================================
+   PAGINACIÓN DE TABLAS EN EL NAVEGADOR (js/paginacion-tablas.js)
+   ========================================================= */
+.paginacion-tabla {
+    align-items: center;
+}
+
+.paginacion-tabla .separador-paginacion {
+    min-width: auto;
+    border: 0;
+    background: transparent;
+    color: var(--texto-suave);
+}
+
+.paginacion-tabla .resumen-paginacion {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--texto-suave);
+    font-size: .9rem;
+}
+
+/* Paginación compacta compartida. */
+.paginacion { align-items: center; justify-content: center; }
+.paginacion .separador-paginacion { min-width: 0; padding: 4px; border: 0; background: transparent; }
+.paginacion .deshabilitado { opacity: .4; cursor: default; }
+.paginacion a:focus-visible { outline: 2px solid var(--azul-800); outline-offset: 2px; }
+.paginacion-tabla .resumen-paginacion { margin-left: 0; }
+@media(max-width:480px) { .paginacion { gap: 4px; } .paginacion a, .paginacion span { min-width: 30px; padding: 6px; } }
+
+.paginacion[hidden], table[data-paginar] tr[hidden], #identificadoresLote[hidden] { display: none !important; }

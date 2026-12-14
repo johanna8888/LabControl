@@ -8,8 +8,10 @@ if (usuarioAutenticado()) {
     redireccionar('php/index.php');
 }
 
+header('Cache-Control: no-store');
 $error = '';
 $usuarioIngresado = '';
+$redir = trim((string)($_GET['redir'] ?? ''));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $usuarioIngresado = trim((string)($_POST['usuario'] ?? ''));
@@ -62,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $redir !== ''
                 && str_starts_with($redir, '/')
                 && !str_starts_with($redir, '//')
+                && !preg_match('/[\x00-\x20\x7f\\\\]/', $redir)
             ) {
                 header('Location: ' . $redir);
                 exit;
@@ -70,9 +73,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redireccionar('php/index.php');
         }
     }
+
+    // POST/Redirect/GET: el aviso se consume una sola vez.
+    $_SESSION['login_aviso'] = ['mensaje' => $error, 'usuario' => $usuarioIngresado];
+    $destino = construirUrl('php/login.php');
+    if ($redir !== '') {
+        $destino .= '?' . http_build_query(['redir' => $redir]);
+    }
+    header('Location: ' . $destino, true, 303);
+    exit;
 }
 
-$redir = trim((string)($_GET['redir'] ?? $_POST['redir'] ?? ''));
+$aviso = $_SESSION['login_aviso'] ?? [];
+unset($_SESSION['login_aviso']);
+$error = (string)($aviso['mensaje'] ?? '');
+$usuarioIngresado = (string)($aviso['usuario'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -80,6 +95,8 @@ $redir = trim((string)($_GET['redir'] ?? $_POST['redir'] ?? ''));
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar sesión | LabControl</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script defer src="<?= escaparTexto(urlRecurso('js/login.js')) ?>"></script>
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/estilos.css')) ?>">
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/inicio-inventario.css')) ?>">
     <link rel="stylesheet" href="<?= escaparTexto(construirUrl('css/prestamos.css')) ?>">
@@ -109,9 +126,8 @@ $redir = trim((string)($_GET['redir'] ?? $_POST['redir'] ?? ''));
             </div>
 
             <?php if ($error !== ''): ?>
-                <div class="login-error" role="alert">
-                    <?= escaparTexto($error) ?>
-                </div>
+                <div id="loginAviso" hidden data-mensaje="<?= escaparTexto($error) ?>"></div>
+                <noscript><div class="login-error" role="alert"><?= escaparTexto($error) ?></div></noscript>
             <?php endif; ?>
 
             <form method="post" class="login-formulario" autocomplete="on">
@@ -162,23 +178,6 @@ $redir = trim((string)($_GET['redir'] ?? $_POST['redir'] ?? ''));
         </section>
     </main>
 
-    <script>
-    (() => {
-        const boton = document.getElementById('mostrarContrasenaLogin');
-        const campo = document.getElementById('contrasenaLogin');
 
-        if (!boton || !campo) return;
-
-        boton.addEventListener('click', () => {
-            const mostrar = campo.type === 'password';
-            campo.type = mostrar ? 'text' : 'password';
-            boton.textContent = mostrar ? 'Ocultar' : 'Mostrar';
-            boton.setAttribute(
-                'aria-label',
-                mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña'
-            );
-        });
-    })();
-    </script>
 </body>
 </html>

@@ -15,37 +15,33 @@ if ($buscar !== '') {
 
 $where = implode(' AND ', $condiciones);
 
+$grupo = "articulo.idArticulo, CASE WHEN articulo.eTipoInventario='CONTABLE' THEN 0 ELSE unidad.idUnidadInventario END";
 $qTotal = $conexion->prepare("
-    SELECT COUNT(*)
+    SELECT COUNT(*) FROM (SELECT 1
     FROM tbl_unidades_inventario unidad
     INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
     INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
     LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
-    WHERE {$where}
+    WHERE {$where} GROUP BY {$grupo}) grupos
 ");
 $qTotal->execute($parametros);
 $paginacion = calcularPaginacion((int)$qTotal->fetchColumn(), $paginaActual, 12);
 
 $q = $conexion->prepare("
     SELECT
-        unidad.idUnidadInventario,
-        articulo.vNombre,
-        articulo.vMarcaModelo,
-        unidad.vNumeroInventario,
-        ubicacion.vNombreUbicacion,
-        (
-            SELECT reporte.idReporteDano
-            FROM tbl_reportes_dano reporte
-            WHERE reporte.idUnidadInventario = unidad.idUnidadInventario
-            ORDER BY reporte.dtFechaReporte DESC
-            LIMIT 1
-        ) AS idUltimoReporte
+        MIN(unidad.idUnidadInventario) AS idUnidadInventario,
+        articulo.idArticulo, articulo.eTipoInventario,
+        articulo.vNombre, articulo.vMarcaModelo,
+        MAX(unidad.vNumeroSerie) AS serieGrupo,
+        COUNT(*) AS cantidad,
+        GROUP_CONCAT(DISTINCT ubicacion.vNombreUbicacion SEPARATOR ' · ') AS vNombreUbicacion
     FROM tbl_unidades_inventario unidad
     INNER JOIN tbl_articulos articulo ON articulo.idArticulo = unidad.idArticulo
     INNER JOIN tbl_estados_fisicos estado ON estado.idEstadoFisico = unidad.idEstadoFisico
     LEFT JOIN tbl_ubicaciones ubicacion ON ubicacion.idUbicacion = unidad.idUbicacion
     WHERE {$where}
-    ORDER BY articulo.vNombre, unidad.idUnidadInventario
+    GROUP BY {$grupo}, articulo.vNombre, articulo.vMarcaModelo, articulo.eTipoInventario
+    ORDER BY articulo.vNombre, MIN(unidad.idUnidadInventario)
     LIMIT {$paginacion['porPagina']} OFFSET {$paginacion['desplazamiento']}
 ");
 $q->execute($parametros);
@@ -81,7 +77,7 @@ $equipos = $q->fetchAll();
                 <tr>
                     <th>Equipo</th>
                     <th>Marca / Modelo</th>
-                    <th>No. inventario</th>
+                    <th>Cantidad</th>
                     <th>Ubicación</th>
                     <th>Estado</th>
                     <th>Detalle</th>
@@ -94,16 +90,13 @@ $equipos = $q->fetchAll();
                 <?php foreach ($equipos as $equipo): ?>
                 <tr>
                     <td><?= escaparTexto($equipo['vNombre']) ?></td>
-                    <td><?= escaparTexto($equipo['vMarcaModelo'] ?: '—') ?></td>
-                    <td><?= escaparTexto($equipo['vNumeroInventario'] ?: '—') ?></td>
+                    <td><?= escaparTexto($equipo['vMarcaModelo'] ?: '—') ?><?php if ($equipo['serieGrupo']): ?><small>Serie: <?= escaparTexto($equipo['serieGrupo']) ?></small><?php endif; ?></td>
+                    <td><?= (int)$equipo['cantidad'] ?></td>
                     <td><?= escaparTexto($equipo['vNombreUbicacion'] ?: 'Sin ubicación') ?></td>
                     <td><span class="etiqueta etiqueta-roja">FUERA DE SERVICIO</span></td>
                     <td>
-                        <?php if ($equipo['idUltimoReporte']): ?>
-                            <a class="boton boton-secundario" href="detalle.php?id=<?= (int)$equipo['idUltimoReporte'] ?>" data-popup-url="detalle.php?id=<?= (int)$equipo['idUltimoReporte'] ?>">Ver reporte</a>
-                        <?php else: ?>
-                            <a class="boton boton-secundario" href="../inventario/detalle.php?idUnidad=<?= (int)$equipo['idUnidadInventario'] ?>" data-popup-url="../inventario/detalle.php?idUnidad=<?= (int)$equipo['idUnidadInventario'] ?>">Ver equipo</a>
-                        <?php endif; ?>
+                        <?php $url = '../inventario/detalle.php?' . ($equipo['eTipoInventario']==='CONTABLE' ? 'idArticulo='.(int)$equipo['idArticulo'] : 'idUnidad='.(int)$equipo['idUnidadInventario']); ?>
+                        <a class="boton boton-secundario" href="<?= escaparTexto($url) ?>" data-popup-url="<?= escaparTexto($url) ?>">Ver detalles</a>
                     </td>
                 </tr>
                 <?php endforeach; ?>

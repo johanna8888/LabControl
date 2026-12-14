@@ -97,7 +97,7 @@ try {
         . '&mensaje=' . urlencode($mensaje);
 
     if ($esPopup) {
-        $ruta .= '&popup=1';
+        $ruta .= '&popup=1&actualizado_dano=1';
     }
 
     redireccionar($ruta);

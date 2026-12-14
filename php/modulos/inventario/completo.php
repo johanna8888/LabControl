@@ -1,30 +1,19 @@
 <?php
 require_once dirname(__DIR__, 2) . '/includes/encabezado.php';
 
-/* Filtros recibidos por GET */
-$busqueda = trim($_GET['buscar'] ?? '');
-$disponibilidad = trim($_GET['disponibilidad'] ?? '');
-$idUbicacion = filter_input(INPUT_GET, 'ubicacion', FILTER_VALIDATE_INT) ?: null;
-$permitePrestamo = trim($_GET['prestamo'] ?? '');
+/* Filtros recibidos por GET (se validan en leerFiltrosInventario) */
+$filtros = leerFiltrosInventario();
+$busqueda = $filtros['buscar'];
+$disponibilidad = $filtros['disponibilidad'];
+$permitePrestamo = $filtros['prestamo'];
+$tipoInventario = $filtros['tipoInventario'];
 $paginaActual = obtenerPaginaActual();
 
 /* Consulta general mediante función reutilizable */
-$resultado = consultarInventarioCompleto($conexion, [
-    'buscar'         => $busqueda,
-    'disponibilidad' => $disponibilidad,
-    'ubicacion'      => $idUbicacion,
-    'prestamo'       => $permitePrestamo
-], $paginaActual, 15);
+$resultado = consultarInventarioCompleto($conexion, $filtros, $paginaActual, 15);
 
 $inventario = $resultado['registros'];
 $paginacion = $resultado['paginacion'];
-
-$ubicaciones = $conexion->query("
-    SELECT idUbicacion, vNombreUbicacion
-    FROM tbl_ubicaciones
-    WHERE bActivo = 1
-    ORDER BY vNombreUbicacion
-")->fetchAll();
 ?>
 
 <?php if (!$esModoPopup): ?>
@@ -47,7 +36,7 @@ $ubicaciones = $conexion->query("
 </section>
 
 <section class="seccion">
-    <form class="filtros-inventario-avanzados" method="get" data-tipo-inventario="completo">
+    <form class="filtros-inventario-avanzados filtros-amplios" method="get" data-tipo-inventario="completo">
         <div class="campo">
             <label for="campoBuscarCompleto">Buscar</label>
             <input
@@ -58,7 +47,7 @@ $ubicaciones = $conexion->query("
                 maxlength="150"
                 autocomplete="off"
                 value="<?= escaparTexto($busqueda) ?>"
-                placeholder="Nombre, ubicación, marca, serie, responsable..."
+                placeholder="Nombre, serie, inventario, ubicación o código UBI-..."
             >
         </div>
 
@@ -72,18 +61,14 @@ $ubicaciones = $conexion->query("
             </select>
         </div>
 
+        <?= renderizarFiltrosUbicacionInventario($conexion, $filtros, 'filtroCompleto') ?>
+
         <div class="campo">
-            <label for="selectUbicacion">Ubicación</label>
-            <select id="selectUbicacion" name="ubicacion">
-                <option value="">Todas</option>
-                <?php foreach ($ubicaciones as $ubicacion): ?>
-                    <option
-                        value="<?= (int)$ubicacion['idUbicacion'] ?>"
-                        <?= (int)$idUbicacion === (int)$ubicacion['idUbicacion'] ? 'selected' : '' ?>
-                    >
-                        <?= escaparTexto($ubicacion['vNombreUbicacion']) ?>
-                    </option>
-                <?php endforeach; ?>
+            <label for="selectTipoInventario">Inventario</label>
+            <select id="selectTipoInventario" name="tipoInventario">
+                <option value="">Todos</option>
+                <option value="CONTABLE" <?= $tipoInventario === 'CONTABLE' ? 'selected' : '' ?>>Contable</option>
+                <option value="NO_CONTABLE" <?= $tipoInventario === 'NO_CONTABLE' ? 'selected' : '' ?>>No contable</option>
             </select>
         </div>
 
@@ -109,6 +94,7 @@ $ubicaciones = $conexion->query("
                 <tr>
                     <th>Nombre</th>
                     <th>Ubicación</th>
+                    <th>Cantidad</th>
                     <th>Disponibilidad</th>
                     <th>Detalles</th>
                 </tr>
@@ -116,30 +102,13 @@ $ubicaciones = $conexion->query("
             <tbody>
             <?php if (empty($inventario)): ?>
                 <tr>
-                    <td colspan="4" style="text-align: center; padding: 24px; color: var(--texto-suave);">
+                    <td colspan="5" style="text-align: center; padding: 24px; color: var(--texto-suave);">
                         No se encontraron artículos con los criterios seleccionados.
                     </td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($inventario as $unidad): ?>
-                    <tr>
-                        <td><?= escaparTexto($unidad['vNombre']) ?></td>
-                        <td><?= escaparTexto($unidad['vNombreUbicacion'] ?: 'Sin ubicación') ?></td>
-                        <td>
-                            <span class="etiqueta <?= $unidad['eDisponibilidad'] === 'DISPONIBLE' ? 'etiqueta-verde' : 'etiqueta-amarilla' ?>">
-                                <?= escaparTexto($unidad['eDisponibilidad']) ?>
-                            </span>
-                        </td>
-                        <td>
-                            <a
-                                class="boton boton-secundario"
-                                href="detalle.php?idUnidad=<?= (int)$unidad['idUnidadInventario'] ?>"
-                                data-popup-url="detalle.php?idUnidad=<?= (int)$unidad['idUnidadInventario'] ?>"
-                            >
-                                Ver detalles
-                            </a>
-                        </td>
-                    </tr>
+                    <?= renderizarFilaInventarioCompleto($unidad) ?>
                 <?php endforeach; ?>
             <?php endif; ?>
             </tbody>

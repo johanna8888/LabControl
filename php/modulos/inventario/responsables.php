@@ -31,14 +31,6 @@ $consulta = $conexion->query("
 $responsables = $consulta->fetchAll();
 ?>
 
-<?php if (!$esModoPopup): ?>
-<nav class="submenu-modulo" aria-label="Opciones de inventario">
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/completo.php')) ?>">Inventario completo</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/contable.php')) ?>">Inventario contable</a>
-    <a href="<?= escaparTexto(construirUrl('php/modulos/inventario/no_contable.php')) ?>">Inventario no contable</a>
-</nav>
-<?php endif; ?>
-
 <section class="hero">
     <div>
         <p class="hero-etiqueta">Inventario</p>
@@ -62,7 +54,7 @@ $responsables = $consulta->fetchAll();
     </div>
 
     <div class="tabla-responsive">
-        <table>
+        <table data-paginar="10">
             <thead>
                 <tr>
                     <th>Responsable</th>
@@ -163,6 +155,7 @@ $responsables = $consulta->fetchAll();
             </button>
         </div>
 
+        <div class="responsable-modal-cuerpo">
         <p class="modal-ubicacion-descripcion" id="descripcionAdministrarResponsable">
             Registra a la persona responsable de uno o más artículos.
         </p>
@@ -259,6 +252,8 @@ $responsables = $consulta->fetchAll();
             class="mensaje-modal-ubicacion"
             aria-live="polite"
         ></p>
+
+        </div>
 
         <div class="acciones-modal-ubicacion">
             <button

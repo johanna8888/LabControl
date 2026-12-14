@@ -224,7 +224,7 @@
 
 body.menu-vertical-activo {
     padding-left: 250px;
-    transition: padding-left .22s ease;
+    transition: none;
 }
 
 body.menu-vertical-activo.menu-lateral-cerrado {
@@ -237,7 +237,7 @@ body.menu-vertical-activo .barra-superior {
     width: 250px;
     height: 100vh;
     overflow: visible;
-    transition: width .22s ease;
+    transition: none;
 }
 
 body.menu-vertical-activo.menu-lateral-cerrado .barra-superior {
@@ -903,4 +903,40 @@ body.menu-vertical-activo .menu-principal > a {
     text-align: left;
     padding: 10px 13px;
     font-size: .86rem;
+}
+
+/* Navegación lateral: iconos visibles y perfil dentro de la barra. */
+.menu-icono { display: none; width: 20px; height: 20px; flex: 0 0 20px; }
+body.menu-vertical-activo .barra-superior .barra-contenido-redisenada {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; min-height: 0; max-height: 100%;
+    margin: 0; padding: 14px 12px; gap: 12px;
+}
+body.menu-vertical-activo .barra-zona-marca,
+body.menu-vertical-activo .barra-zona-usuario { flex: 0 0 auto; min-width: 0; }
+body.menu-vertical-activo .barra-zona-navegacion {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0;
+}
+body.menu-vertical-activo .menu-principal > a { gap: 9px; min-width: 0; text-indent: 0; }
+body.menu-vertical-activo .menu-icono { display: block; }
+body.menu-vertical-activo .barra-zona-usuario { width: 100%; justify-self: auto; }
+body.menu-vertical-activo .perfil-usuario-menu { min-width: 0; width: 100%; }
+body.menu-vertical-activo .perfil-usuario-boton { max-width: 100%; min-width: 0; }
+body.menu-vertical-activo .perfil-usuario-texto { min-width: 0; }
+body.menu-vertical-activo .usuario-sesion-avatar { flex: 0 0 auto; }
+body.menu-vertical-activo.menu-lateral-cerrado .menu-principal > a {
+    justify-content: center; padding: 8px 0; text-indent: 0; width: 100%;
+}
+body.menu-vertical-activo.menu-lateral-cerrado .menu-etiqueta { display: none; }
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-boton {
+    display: flex; width: 100%; min-height: 44px; padding: 4px; margin: 0; justify-content: center;
+}
+body.menu-vertical-activo.menu-lateral-cerrado .usuario-sesion-avatar { width: 32px; height: 32px; }
+body.menu-vertical-activo .menu-principal > a.activo { box-shadow: inset 3px 0 #a9d9ff; color: #fff; }
+body.menu-vertical-activo .menu-principal > a:focus-visible,
+body.menu-vertical-activo .perfil-usuario-boton:focus-visible { outline: 2px solid #a9d9ff; outline-offset: -2px; }
+body.menu-vertical-activo.menu-lateral-cerrado .perfil-usuario-panel { left: calc(100% + 12px); width: min(290px, calc(100vw - 90px)); }
+@media (max-width: 760px) {
+    body.menu-vertical-activo.menu-lateral-cerrado { padding-left: 70px; }
+    body.menu-vertical-activo .perfil-usuario-panel { max-width: calc(100vw - 28px); }
 }

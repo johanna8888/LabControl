@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarModoPopup();
     inicializarPopupGlobal();
     inicializarBotonRegresarPopup();
+    inicializarRecargaAlVolver();
     inicializarMensajesSweetAlert();
     inicializarMensajesPopup();
     registrarListenersPopup(document);
@@ -19,23 +20,37 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBusquedaInventario();
     inicializarBuscadorEquipos();
     inicializarBuscadoresMultiples();
+    inicializarFiltrosEnVivo();
+    inicializarPaginacionTablas();
 
     // Inventario y catálogos.
     inicializarNuevaUbicacion();
     inicializarNuevoResponsable();
     inicializarAdministracionUbicaciones();
+    inicializarSeleccionEtiquetas();
     inicializarAdministracionResponsables();
     inicializarGaleriaArticulo();
     inicializarEditorImagenesArticulo();
     inicializarRegistroLoteInventario();
+    inicializarComponentes();
 
     // Daños.
     inicializarCamposOrigenDano();
     inicializarCamposDanoDevolucion();
 
+    // Traslados, historial y códigos QR de ubicaciones.
+    inicializarSelectsBuscables();
+    inicializarFormularioTraslado();
+    inicializarCorreccionMovimientos();
+    inicializarQrUbicacion();
+    inicializarEscanerQr();
+
     // Validaciones.
     inicializarValidacionArchivos();
     inicializarConfirmaciones();
+    inicializarEnvioUnico();
+    inicializarAvisosEnVentanas();
+    inicializarAvisoCambiosSinGuardar();
 
     // Navegación.
     inicializarDisposicionMenuPrincipal();

@@ -254,13 +254,21 @@ function inicializarRegistroLoteInventario() {
     const cuerpo = document.getElementById('filasIdentificadoresLote');
     const camposIndividuales = document.querySelectorAll('.campo-identificador-individual');
 
-    if (!tipo || !bloque || !cantidad || !cuerpo) return;
+    const detalleLote = document.getElementById('identificadoresLote');
+    const modelo = document.getElementById('marcaModeloArticulo');
+    const serie = document.getElementById('serieArticulo');
+    if (!tipo || !modelo || !serie) return;
+    const clasificar = () => {
+        tipo.value = !serie.value.trim() || (cantidad && Number(cantidad.value)>1) ? 'CONTABLE' : 'AUTO';
+    };
+    if (!bloque || !cantidad || !cuerpo) {
+        modelo.addEventListener('input', clasificar); serie.addEventListener('input', clasificar); clasificar(); return;
+    }
 
     const crearFila = (indice) => {
         const fila = document.createElement('tr');
         fila.innerHTML = `
             <td><strong>${indice + 1}</strong></td>
-            <td><input type="text" name="serieLote[]" maxlength="120" placeholder="Serie ${indice + 1}"></td>
             <td><input type="text" name="numeroInventarioLote[]" maxlength="120" placeholder="Inventario ${indice + 1}"></td>
             <td><input type="text" name="numeroResguardoLote[]" maxlength="120" placeholder="Resguardo ${indice + 1}"></td>
         `;
@@ -291,36 +299,38 @@ function inicializarRegistroLoteInventario() {
     };
 
     const actualizarModo = () => {
-        const esContable = tipo.value === 'CONTABLE';
+        clasificar();
+        const esContable = true; 
+        const esLote = esContable && Number(cantidad.value) > 1;
 
         bloque.hidden = !esContable;
         bloque.style.display = esContable ? '' : 'none';
 
         cantidad.disabled = !esContable;
 
-        cuerpo.querySelectorAll('input').forEach((input) => {
-            input.disabled = !esContable;
-        });
+        detalleLote.hidden = !esLote;
+        if (!esLote) detalleLote.open = false;
 
         camposIndividuales.forEach((campo) => {
-            campo.hidden = esContable;
-            campo.style.display = esContable ? 'none' : '';
+            const ocultar = esLote && !campo.contains(serie);
+            campo.hidden = ocultar;
+            campo.style.display = ocultar ? 'none' : '';
             campo.querySelectorAll('input').forEach((input) => {
-                input.disabled = esContable;
+                input.disabled = ocultar;
             });
         });
 
-        if (esContable) {
+        if (!esContable) cantidad.value = 1;
+        if (esContable && cuerpo.children.length !== Math.max(1, Math.min(100, parseInt(cantidad.value || '1', 10)))) {
             renderFilas();
-            cuerpo.querySelectorAll('input').forEach((input) => {
-                input.disabled = false;
-            });
         }
+        cuerpo.querySelectorAll('input').forEach(input => { input.disabled = !esLote; });
     };
 
-    tipo.addEventListener('change', actualizarModo);
-    cantidad.addEventListener('input', renderFilas);
-    cantidad.addEventListener('change', renderFilas);
+    modelo.addEventListener('input', actualizarModo);
+    serie.addEventListener('input', actualizarModo);
+    cantidad.addEventListener('input', actualizarModo);
+    cantidad.addEventListener('change', actualizarModo);
 
     actualizarModo();
 }

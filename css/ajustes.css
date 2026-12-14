@@ -214,4 +214,30 @@ textarea:focus {
     color: #0b3d66;
 }
 
-@media (max-width: 700px) {
+/* Responsable: encabezado y acciones fijos, contenido desplazable. */
+#modalAdministrarResponsable { padding: 16px; box-sizing: border-box; overflow: hidden; }
+#modalAdministrarResponsable .modal-interno-contenido {
+    width: min(680px, 100%); max-width: 100%; max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px); box-sizing: border-box;
+    display: flex; flex-direction: column; padding: 0; overflow: hidden;
+}
+#modalAdministrarResponsable .modal-ubicacion-cabecera { flex: 0 0 auto; padding: 16px 20px; align-items: center; }
+#modalAdministrarResponsable .responsable-modal-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; }
+#modalAdministrarResponsable .modal-ubicacion-descripcion { margin: 0 0 14px; }
+#modalAdministrarResponsable .formulario-responsable-modal { margin: 0; padding: 0; gap: 14px; }
+#modalAdministrarResponsable .campo { min-width: 0; align-content: start; gap: 6px; }
+#modalAdministrarResponsable .campo label { margin: 0; }
+#modalAdministrarResponsable .bloque-cuenta-responsable > .formulario-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 14px; }
+#modalAdministrarResponsable input:not([type=checkbox]):not([type=hidden]) { box-sizing: border-box; min-height: 44px; width: 100%; }
+#modalAdministrarResponsable .campo-contrasena { display: flex; align-items: stretch; gap: 6px; }
+#modalAdministrarResponsable .campo-contrasena input { flex: 1; min-width: 0; padding: 10px 12px; }
+#modalAdministrarResponsable .mostrar-contrasena { position: static; transform: none; flex: 0 0 auto; padding: 0 10px; border: 1px solid #c7dceb; border-radius: 9px; background: #eef5fa; }
+#modalAdministrarResponsable small { line-height: 1.4; }
+#modalAdministrarResponsable .mensaje-modal-ubicacion { margin: 12px 0 0; min-height: 0; }
+#modalAdministrarResponsable .mensaje-modal-ubicacion:empty { display: none; }
+#modalAdministrarResponsable .acciones-modal-ubicacion { flex: 0 0 auto; margin: 0; padding: 12px 20px; border-top: 1px solid #dce8f0; background: #fff; flex-wrap: wrap; }
+@media(max-width: 620px) {
+    #modalAdministrarResponsable .bloque-cuenta-responsable > .formulario-grid { grid-template-columns: 1fr; }
+    #modalAdministrarResponsable .responsable-modal-cuerpo { padding: 12px 14px; }
+    #modalAdministrarResponsable .modal-ubicacion-cabecera, #modalAdministrarResponsable .acciones-modal-ubicacion { padding: 12px 14px; }
+}

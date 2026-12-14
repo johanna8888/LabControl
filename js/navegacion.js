@@ -227,38 +227,8 @@ function inicializarAdministracionResponsables() {
 }
 
 
-/* =========================================================
-   PUNTO DE ENTRADA ÚNICO
-   ========================================================= */
-
-document.addEventListener('DOMContentLoaded', () => {
-    aplicarModoPopup();
-    inicializarPopupGlobal();
-    inicializarBotonRegresarPopup();
-    inicializarMensajesSweetAlert();
-    inicializarMensajesPopup();
-    registrarListenersPopup(document);
-
-    inicializarBusquedaTabla();
-    inicializarBusquedaInventario();
-    inicializarBuscadorEquipos();
-    inicializarBuscadoresMultiples();
-    inicializarNuevaUbicacion();
-    inicializarNuevoResponsable();
-    inicializarAdministracionUbicaciones();
-    inicializarAdministracionResponsables();
-    inicializarGaleriaArticulo();
-    inicializarEditorImagenesArticulo();
-    inicializarRegistroLoteInventario();
-
-    inicializarCamposOrigenDano();
-    inicializarCamposDanoDevolucion();
-
-    inicializarValidacionArchivos();
-    inicializarConfirmaciones();
-});
-
-
+/* El punto de entrada único es js/app.js: aquí no se inicializa nada,
+   para no registrar dos veces los mismos eventos. */
 
 
 /* =========================================================
@@ -271,6 +241,8 @@ function inicializarDisposicionMenuPrincipal() {
     const botonLateral = document.getElementById('botonMenuLateral');
 
     if (!barra || !opciones.length) return;
+
+    barra.querySelectorAll(".menu-principal > a.activo").forEach(enlace => enlace.setAttribute("aria-current", "page"));
 
     const CLAVE = 'labcontrol_menu_orientacion';
     const CLAVE_ABIERTO = 'labcontrol_menu_vertical_abierto';
@@ -301,6 +273,7 @@ function inicializarDisposicionMenuPrincipal() {
         if (vertical) {
             const abierto = localStorage.getItem(CLAVE_ABIERTO) !== '0';
             document.body.classList.toggle('menu-lateral-cerrado', !abierto);
+            botonLateral?.setAttribute('aria-expanded', String(abierto));
         } else {
             document.body.classList.remove('menu-lateral-cerrado');
         }
@@ -323,6 +296,7 @@ function inicializarDisposicionMenuPrincipal() {
 
         const cerrado = document.body.classList.toggle('menu-lateral-cerrado');
         localStorage.setItem(CLAVE_ABIERTO, cerrado ? '0' : '1');
+        botonLateral.setAttribute('aria-expanded', String(!cerrado));
     });
 
     aplicarOrientacion(obtenerOrientacion());
